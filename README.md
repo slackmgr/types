@@ -371,6 +371,33 @@ type ChannelProcessingState struct {
 func NewChannelProcessingState(channelID string) *ChannelProcessingState
 ```
 
+### RouteMatch
+
+The result of looking up the routing rule for a route key, as returned by `GET /mappings/match` in the REST API of the Slack Manager (and by `MatchRoute` in the go-client). Other applications can use it to determine which rule, channel and owner (typically a team) a route key belongs to.
+
+```go
+type RouteMatch struct {
+    RouteKey  string          // Normalized (trimmed, lowercased) route key
+    AlertType string          // Normalized alert type, empty if none was given
+    Matched   bool            // True if a routing rule matches
+    MatchType RouteMatchType  // equals, prefix, regex or matchAll (empty if no match)
+    Rule      *RouteMatchRule // The matching rule (nil if no match)
+}
+
+type RouteMatchRule struct {
+    Name        string // Unique rule name
+    Description string // Optional description
+    Owner       string // Optional owner (free text), empty if the rule has no owner
+    AlertType   string // Alert type the rule is restricted to, empty for all types
+    Channel     string // Slack channel ID
+    ChannelName string // Slack channel name, if known
+}
+```
+
+**Key Points:**
+- `Owner` has no default: an empty owner means "no known owner", even when a rule matches
+- `RouteMatchAll` means a catch-all rule matched, so the route key is typically not explicitly owned
+
 ## Insights
 
 Insights is an optional, queryable record of what the Slack Manager does: alert outcomes, issue lifecycle, user commands, Slack posts and periodic channel snapshots. It complements logs and metrics with a per-channel, per-issue, human-oriented view for dashboards.

@@ -30,6 +30,9 @@
 // ChannelProcessingState - Tracks per-channel processing timestamps and open issue counts
 // to prevent concurrent processing and ensure regular intervals.
 //
+// RouteMatch - The result of looking up the routing rule (and its optional owner) for a route key, as returned
+// by the REST API of the Slack Manager.
+//
 // # Authentication
 //
 // Principal, Authenticator and Authorizer define optional, pluggable authentication and authorization for the

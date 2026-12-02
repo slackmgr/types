@@ -103,6 +103,8 @@ Each interface has a no-op implementation (`noop_logger.go`, `noop_metrics.go`) 
 
 - **ChannelProcessingState** (`channel_processing_state.go`) - Tracks per-channel processing timestamps and open issue counts.
 
+- **RouteMatch** (`route_match.go`) - Result of `GET /mappings/match` in the core REST API (and `MatchRoute` in go-client): the routing rule, match type and optional owner of a route key.
+
 - **Webhook types** - Interactive webhook buttons with access levels, display modes, and input forms.
 
 ### Testing Utilities
