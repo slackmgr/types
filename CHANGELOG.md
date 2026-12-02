@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-02
+
+### Added
+- `RouteMatch.Pattern` (`pattern`): the exact value, prefix or regular expression of the rule that matched the route key. Empty for catch-all matches
+
 ## [0.16.0] - 2026-12-02
 
 ### Added
@@ -202,7 +207,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 See git history for changes in v0.1.4 and earlier versions.
 
-[Unreleased]: https://github.com/slackmgr/types/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/slackmgr/types/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/slackmgr/types/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/slackmgr/types/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/slackmgr/types/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/slackmgr/types/compare/v0.13.0...v0.14.0
