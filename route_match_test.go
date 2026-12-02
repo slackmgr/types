@@ -24,6 +24,7 @@ func TestRouteMatch_JSON(t *testing.T) {
 				AlertType: "security",
 				Matched:   true,
 				MatchType: types.RouteMatchPrefix,
+				Pattern:   "prod-",
 				Rule: &types.RouteMatchRule{
 					Name:        "payments-prod",
 					Description: "Production alerts for payments",
@@ -33,7 +34,7 @@ func TestRouteMatch_JSON(t *testing.T) {
 					ChannelName: "payments-alerts",
 				},
 			},
-			want: `{"routeKey":"prod-payments","alertType":"security","matched":true,"matchType":"prefix","rule":{` +
+			want: `{"routeKey":"prod-payments","alertType":"security","matched":true,"matchType":"prefix","pattern":"prod-","rule":{` +
 				`"name":"payments-prod","description":"Production alerts for payments","owner":"team-payments",` +
 				`"alertType":"security","channel":"C1234567890","channelName":"payments-alerts"}}`,
 		},

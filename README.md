@@ -381,6 +381,7 @@ type RouteMatch struct {
     AlertType string          // Normalized alert type, empty if none was given
     Matched   bool            // True if a routing rule matches
     MatchType RouteMatchType  // equals, prefix, regex or matchAll (empty if no match)
+    Pattern   string          // The exact value, prefix or regex of the rule that matched (empty for matchAll)
     Rule      *RouteMatchRule // The matching rule (nil if no match)
 }
 

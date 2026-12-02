@@ -35,6 +35,13 @@ type RouteMatch struct {
 	// MatchType is the kind of match that selected [RouteMatch.Rule]. Empty when [RouteMatch.Matched] is false.
 	MatchType RouteMatchType `json:"matchType,omitempty"`
 
+	// Pattern is the value of the rule that matched the route key: the exact value ([RouteMatchEquals]), the
+	// prefix ([RouteMatchPrefix]) or the regular expression ([RouteMatchRegex]), as listed in the rule's equals,
+	// hasPrefix or matchesRegex (normalized as by the Slack Manager: exact values and prefixes in lower case,
+	// regular expressions with the (?i) flag). When several values of the rule match, it is the first one in
+	// the rule's list. Empty for [RouteMatchAll], and when [RouteMatch.Matched] is false.
+	Pattern string `json:"pattern,omitempty"`
+
 	// Rule is the matching routing rule. Nil when [RouteMatch.Matched] is false.
 	Rule *RouteMatchRule `json:"rule,omitempty"`
 }
