@@ -38,6 +38,8 @@ const (
 	MaxSlackChannelIDLength = 80
 	// MaxRouteKeyLength is the maximum length of a routing key for channel routing.
 	MaxRouteKeyLength = 1000
+	// MaxRecipientKeyLength is the maximum length of a recipient key for routing to a single Slack user.
+	MaxRecipientKeyLength = 1000
 	// MaxHeaderLength is the maximum length of the alert header (title).
 	// Slack's header block limit is 150 characters; we reserve space for status emoji replacement.
 	MaxHeaderLength = 130
@@ -226,15 +228,26 @@ type Alert struct {
 	// Slack channel names are also accepted, and are automatically converted to channel IDs by the API.
 	// The value must be an existing channel ID or name, and the Slack Manager integration must have been added to the channel.
 	// This field is optional.
-	// If both SlackChannelID and RouteKey are set, SlackChannelID takes precedence.
-	// If both SlackChannelID and RouteKey are empty, the API will still accept the alert IF a fallback mapping exists. Otherwise, it will return an error.
+	// If set, SlackChannelID takes precedence over RecipientKey and RouteKey.
+	// If SlackChannelID, RecipientKey and RouteKey are all empty, the API will still accept the alert IF a fallback mapping exists. Otherwise, it will return an error.
 	SlackChannelID string `json:"slackChannelId,omitzero"`
+
+	// RecipientKey selects a single Slack user as the recipient of the alert, which is then posted as a direct message
+	// to that user. The key is opaque to Slack Manager: the API passes it to the configured [RecipientResolver], which
+	// decides which user it means (and whether the caller may send to that user).
+	// This field is optional, and case-sensitive. Surrounding whitespace is trimmed.
+	// It is ignored when SlackChannelID is set. It takes precedence over RouteKey: when both are set, RouteKey is used
+	// only if the resolver finds no recipient.
+	// The resolver must return the same recipient for the same alert for as long as its issue is open. Issues are tied
+	// to the direct message they were created in, and cannot be moved to or from a direct message.
+	RecipientKey string `json:"recipientKey,omitzero"`
 
 	// RouteKey is the case-insensitive route key of the alert, used for routing to the correct Slack channel by the API.
 	// The API will return an error if the route key does not match any configured route.
 	// This field is optional.
-	// If both SlackChannelID and RouteKey are set, SlackChannelID takes precedence.
-	// If both SlackChannelID and RouteKey are empty, the API will still accept the alert IF a fallback mapping exists. Otherwise, it will return an error.
+	// SlackChannelID takes precedence over RouteKey. When RecipientKey is also set, RouteKey is used only if the
+	// resolver finds no recipient.
+	// If SlackChannelID, RecipientKey and RouteKey are all empty, the API will still accept the alert IF a fallback mapping exists. Otherwise, it will return an error.
 	RouteKey string `json:"routeKey,omitzero"`
 
 	// Username is the username that the alert should be posted as in Slack.
@@ -539,6 +552,8 @@ func (a *Alert) Clean() {
 
 	a.RouteKey = strings.ToLower(strings.TrimSpace(a.RouteKey))
 
+	a.RecipientKey = strings.TrimSpace(a.RecipientKey)
+
 	a.Header = strings.ReplaceAll(strings.TrimSpace(a.Header), "\n", " ")
 	a.Header = truncateStringIfNeeded(a.Header, MaxHeaderLength)
 
@@ -684,6 +699,10 @@ func (a *Alert) Validate() error {
 		return err
 	}
 
+	if err := a.ValidateRecipientKey(); err != nil {
+		return err
+	}
+
 	if err := a.ValidateHeaderAndText(); err != nil {
 		return err
 	}
@@ -736,6 +755,15 @@ func (a *Alert) ValidateSlackChannelIDAndRouteKey() error {
 
 	if len(a.RouteKey) > MaxRouteKeyLength {
 		return fmt.Errorf("routeKey is too long, expected length <=%d", MaxRouteKeyLength)
+	}
+
+	return nil
+}
+
+// ValidateRecipientKey validates that RecipientKey is not too long. An empty recipient key is valid.
+func (a *Alert) ValidateRecipientKey() error {
+	if len(a.RecipientKey) > MaxRecipientKeyLength {
+		return fmt.Errorf("recipientKey is too long, expected length <=%d", MaxRecipientKeyLength)
 	}
 
 	return nil

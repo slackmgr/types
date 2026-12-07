@@ -140,6 +140,7 @@ func NewInfoAlert() *Alert      // Severity: info
 | `Header` | `string` | Alert title (max 130 chars, auto-truncated) |
 | `Text` | `string` | Alert body (max 10,000 chars, auto-truncated) |
 | `SlackChannelID` | `string` | Target Slack channel ID or name |
+| `RecipientKey` | `string` | Routing to a single Slack user (direct message) via the configured `RecipientResolver` (max 1000 chars). Ignored when `SlackChannelID` is set; takes precedence over `RouteKey`, which is the fallback when the resolver finds no recipient |
 | `RouteKey` | `string` | Alternative routing via configured routes |
 | `IssueFollowUpEnabled` | `bool` | Whether to track this alert as an issue. If false (always for new info alerts), the alert is a fire-and-forget notification: a Slack post only, never counted as an issue |
 | `AutoResolveSeconds` | `int` | Auto-resolve after N seconds (30 - 63,113,851) |
@@ -474,6 +475,8 @@ type Authorizer interface {
 An `Authenticator` returns `ErrNoCredentials` when the request has no credentials it handles (HTTP 401, or anonymous in permissive mode), and `ErrInvalidCredentials` when they are invalid (HTTP 401). An `Authorizer` returns `ErrForbidden` to deny (HTTP 403). Any other error is an internal error (HTTP 500, fail closed). Errors may be wrapped.
 
 An `Authorizer` that also implements `ChannelAuthorizer` (`AuthorizeChannel(ctx, principal, channelID) error`) decides which Slack channels a principal may send alerts to, including the channels escalations may move issues to. Without it, the API uses its built-in channel access rules.
+
+A `RecipientResolver` (`ResolveRecipient(ctx, alert, principal) (*Recipient, error)`) resolves `Alert.RecipientKey` to a single Slack user, so that the API posts the alert as a direct message to that user. It returns a `Recipient` with either a Slack user ID or an email (`Recipient.Validate` checks that exactly one is set), nil if the key resolves to no one (the API then routes by `RouteKey`, if set, and rejects the alert otherwise), an error wrapping `ErrForbidden` if the principal may not send to the recipient (HTTP 403), or any other error if the lookup failed (HTTP 500). The resolver must return the same recipient for the same alert for as long as its issue is open: issues are tied to the direct message they were created in. For targets that rotate, such as on-call schedules, route to a shared channel instead. `RecipientResolverFunc` adapts a plain function.
 
 `ChainAuthenticators` tries several authenticators in order and returns the first principal, or the most significant error (internal, then invalid, then no credentials). `AuthenticatorFunc` and `AuthorizerFunc` adapt plain functions. `Principal.HasScope` checks a scope, honouring `ScopeAll`.
 

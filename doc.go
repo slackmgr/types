@@ -40,6 +40,12 @@
 // ScopeAll) name the permissions of the API endpoints. ChannelAuthorizer optionally restricts the Slack channels a
 // principal may send alerts to. ChainAuthenticators combines several authenticators.
 //
+// # Recipient routing
+//
+// RecipientResolver resolves the RecipientKey of an alert to a single Slack user (a Recipient), so that the REST
+// API posts the alert as a direct message to that user. The resolver is pluggable: it decides which user a key
+// means, and whether the caller may send to that user.
+//
 // # Insights
 //
 // InsightsEvent is a structured, queryable record of what the Slack Manager did (alert outcomes, issue

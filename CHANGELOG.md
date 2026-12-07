@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `Alert.RecipientKey` (`recipientKey`): optional key that routes the alert to a single Slack user (as a direct message), resolved by the pluggable `RecipientResolver`. Ignored when `SlackChannelID` is set; takes precedence over `RouteKey`, which is the fallback when the resolver finds no recipient. Trimmed by `Clean`, at most `MaxRecipientKeyLength` (1000) characters (`ValidateRecipientKey`)
+- `RecipientResolver` (and `RecipientResolverFunc`) and `Recipient` (with `Validate`): resolve a recipient key to a Slack user ID or email
+
 ## [0.17.0] - 2026-12-02
 
 ### Added

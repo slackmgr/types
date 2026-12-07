@@ -136,6 +136,16 @@ func TestAlertClean(t *testing.T) {
 		assert.Equal(t, "foo", a.RouteKey)
 	})
 
+	t.Run("recipientKey should be trimmed but keep its case", func(t *testing.T) {
+		t.Parallel()
+
+		a := types.Alert{
+			RecipientKey: "  Payments-Team  ",
+		}
+		a.Clean()
+		assert.Equal(t, "Payments-Team", a.RecipientKey)
+	})
+
 	t.Run("header should be trimmed and types.newline replaced with space", func(t *testing.T) {
 		t.Parallel()
 
@@ -571,6 +581,21 @@ func TestAlertValidation(t *testing.T) {
 		a = &types.Alert{RouteKey: randString(types.MaxRouteKeyLength+1, randGen), Header: "foo"}
 		a.Clean()
 		require.ErrorContains(t, a.Validate(), "routeKey")
+
+		// recipientKey is OK
+		a = &types.Alert{RecipientKey: "someone@example.com", Header: "foo"}
+		a.Clean()
+		require.NoError(t, a.Validate())
+
+		// recipientKey at the limit
+		a = &types.Alert{RecipientKey: randString(types.MaxRecipientKeyLength, randGen), Header: "foo"}
+		a.Clean()
+		require.NoError(t, a.Validate())
+
+		// recipientKey too long, also when the channel ID is set
+		a = &types.Alert{SlackChannelID: "C12345678", RecipientKey: randString(types.MaxRecipientKeyLength+1, randGen), Header: "foo"}
+		a.Clean()
+		require.ErrorContains(t, a.Validate(), "recipientKey")
 	})
 
 	t.Run("alert.header and types.alert.text cannot both be empty", func(t *testing.T) {
