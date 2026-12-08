@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- User group mentions in escalations: `Escalation.SlackMentions` accepts `<!subteam^S0123456789>`, and handles (`@oncall`, at most `MaxMentionHandleLength`, 80, characters, `SlackHandleMentionRegex`), which the API translates to a user group mention when a user group has the handle
 - Email mentions in escalations: `Escalation.SlackMentions` accepts `<@jane@example.com>` (email address at most `MaxMentionEmailLength`, 254, characters), which the API translates to a user mention. New `SlackEmailMentionRegex` and `IsSlackEmailMention`
 
 ## [0.18.0] - 2026-12-07

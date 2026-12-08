@@ -1045,6 +1045,21 @@ func TestAlertValidation(t *testing.T) {
 		a.Clean()
 		require.ErrorContains(t, a.Validate(), "escalation[0].slackMentions[0] is not valid")
 
+		// Escalation mentions may be user group mentions and handles
+		a = &types.Alert{Header: "a", RouteKey: "b", Escalation: []*types.Escalation{{DelaySeconds: types.MinEscalationDelaySeconds, Severity: types.AlertError, SlackMentions: []string{"<!subteam^S0123ABCDEF>", "@oncall", "@team.a-b_c"}}}}
+		a.Clean()
+		require.NoError(t, a.Validate())
+
+		for _, mention := range []string{"<!subteam^s0123>", "<!subteam^>", "<!subteam^S1|@oncall>", "@", "@on call", "@oncall.", "@" + strings.Repeat("a", types.MaxMentionHandleLength+1)} {
+			a = &types.Alert{Header: "a", RouteKey: "b", Escalation: []*types.Escalation{{DelaySeconds: types.MinEscalationDelaySeconds, Severity: types.AlertError, SlackMentions: []string{mention}}}}
+			a.Clean()
+			require.ErrorContains(t, a.Validate(), "escalation[0].slackMentions[0] is not valid", mention)
+		}
+
+		a = &types.Alert{Header: "a", RouteKey: "b", Escalation: []*types.Escalation{{DelaySeconds: types.MinEscalationDelaySeconds, Severity: types.AlertError, SlackMentions: []string{"@" + strings.Repeat("a", types.MaxMentionHandleLength)}}}}
+		a.Clean()
+		require.NoError(t, a.Validate())
+
 		// Escalation moveToChannel must be a valid channel ID or channel name
 		a = &types.Alert{Header: "a", RouteKey: "b", Escalation: []*types.Escalation{{DelaySeconds: types.MinEscalationDelaySeconds, Severity: types.AlertError, MoveToChannel: "foo bar"}}}
 		a.Clean()

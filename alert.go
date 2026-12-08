@@ -23,7 +23,14 @@ var (
 
 	// SlackMentionRegex matches valid Slack mentions, such as <!here>, <!channel> and <@U12345678>.
 	// Email mentions (see [SlackEmailMentionRegex]) are also valid in escalations.
-	SlackMentionRegex = regexp.MustCompile(fmt.Sprintf(`^((<!here>)|(<!channel>)|(<@[^>\s]{1,%d}>))$`, MaxMentionLength))
+	// User group mentions (<!subteam^S12345678>) and handles (@oncall, see [SlackHandleMentionRegex]) are also valid in
+	// escalations.
+	SlackMentionRegex = regexp.MustCompile(fmt.Sprintf(`^((<!here>)|(<!channel>)|(<@[^>\s]{1,%d}>)|(<!subteam\^[A-Z0-9]{1,%d}>))$`, MaxMentionLength, MaxMentionLength))
+
+	// SlackHandleMentionRegex matches a handle mention, such as @oncall, valid in escalations. The API translates the
+	// handle of a user group to a user group mention (<!subteam^S12345678>) before queueing the alert. Other handles
+	// are posted as they are, and Slack resolves the handles of users. Group 1 is the handle.
+	SlackHandleMentionRegex = regexp.MustCompile(fmt.Sprintf(`^@([A-Za-z0-9](?:[A-Za-z0-9._-]{0,%d}[A-Za-z0-9_-])?)$`, MaxMentionHandleLength-2))
 
 	// SlackEmailMentionRegex matches a mention of a Slack user by email address, such as <@jane@example.com>.
 	// The API translates email mentions to user mentions (<@U12345678>) before queueing the alert, in the alert
@@ -74,6 +81,8 @@ const (
 	MaxMentionLength = 20
 	// MaxMentionEmailLength is the maximum length of the email address in an email mention (see SlackEmailMentionRegex).
 	MaxMentionEmailLength = 254
+	// MaxMentionHandleLength is the maximum length of the handle in a handle mention (see SlackHandleMentionRegex).
+	MaxMentionHandleLength = 80
 	// MaxCorrelationIDLength is the maximum length of the correlation ID.
 	MaxCorrelationIDLength = 500
 
@@ -339,8 +348,10 @@ type Escalation struct {
 	DelaySeconds int `json:"delaySeconds,omitzero"`
 
 	// SlackMentions is a list of Slack mentions that should be added to the Slack post when the escalation is triggered.
-	// Each is <!here>, <!channel>, a user mention (<@U12345678>), or an email mention (<@jane@example.com>), which the
-	// API translates to a user mention, and drops if no Slack user has the email address.
+	// Each is <!here>, <!channel>, a user mention (<@U12345678>), a user group mention (<!subteam^S12345678>), an email
+	// mention (<@jane@example.com>), which the API translates to a user mention, and drops if no Slack user has the
+	// email address, or a handle (@oncall), which the API translates to a user group mention if a user group has the
+	// handle.
 	SlackMentions []string `json:"slackMentions,omitzero"`
 
 	// MoveToChannel is the ID or name of the Slack channel where the alert should be moved when the escalation is triggered.
@@ -1154,7 +1165,7 @@ func (a *Alert) ValidateEscalation() error {
 		}
 
 		for j, mention := range e.SlackMentions {
-			if !SlackMentionRegex.MatchString(mention) && !IsSlackEmailMention(mention) {
+			if !SlackMentionRegex.MatchString(mention) && !IsSlackEmailMention(mention) && !SlackHandleMentionRegex.MatchString(mention) {
 				return fmt.Errorf("escalation[%d].slackMentions[%d] is not valid", index, j)
 			}
 		}
