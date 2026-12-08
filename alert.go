@@ -21,10 +21,9 @@ var (
 	// IconRegex matches valid Slack icon emojis, on the format ':emoji:'.
 	IconRegex = regexp.MustCompile(fmt.Sprintf(`^:[^:]{1,%d}:$`, MaxIconEmojiLength))
 
-	// SlackMentionRegex matches valid Slack mentions, such as <!here>, <!channel> and <@U12345678>.
-	// Email mentions (see [SlackEmailMentionRegex]) are also valid in escalations.
-	// User group mentions (<!subteam^S12345678>) and handles (@oncall, see [SlackHandleMentionRegex]) are also valid in
-	// escalations.
+	// SlackMentionRegex matches the explicit Slack mentions valid in escalations: <!here>, <!channel>, user mentions
+	// (<@U12345678>) and user group mentions (<!subteam^S12345678>), without labels. Email mentions (see
+	// [SlackEmailMentionRegex]) and handles (see [SlackHandleMentionRegex]) are also valid in escalations.
 	SlackMentionRegex = regexp.MustCompile(fmt.Sprintf(`^((<!here>)|(<!channel>)|(<@[^>\s]{1,%d}>)|(<!subteam\^[A-Z0-9]{1,%d}>))$`, MaxMentionLength, MaxMentionLength))
 
 	// SlackHandleMentionRegex matches a handle mention, such as @oncall, valid in escalations. The API translates the
@@ -173,43 +172,69 @@ type Alert struct {
 	// Header is the main header (title) of the alert.
 	// It is automatically truncated at MaxHeaderLength characters.
 	// Include :status: in the header (or text) to have it replaced with the appropriate emoji for the issue severity.
+	// Mentions in the header notify no one (see Text).
 	// This field is optional, but Header and Text cannot both be empty.
 	Header string `json:"header,omitzero"`
 
 	// HeaderWhenResolved is the main header (title) of the issue when in a resolved or info state.
 	// It is automatically truncated at MaxHeaderLength characters.
+	// Mentions in it notify no one (see Text).
 	// This field is optional. If unset, the Header field is used for all issue states.
 	HeaderWhenResolved string `json:"headerWhenResolved,omitzero"`
 
 	// Text is the main text (body) of the alert.
 	// It is automatically truncated at MaxTextLength characters.
 	// Include :status: in the text (or header) to have it replaced with the appropriate emoji for the issue severity.
+	//
+	// Text is the only alert field where Slack mentions notify (escalations add mentions, see
+	// [Escalation.SlackMentions]). Mentions in all other fields are shown as text and notify no one. Supported forms
+	// (see [UserMention], [EmailMention], [UserGroupMention], [HandleMention], [MentionHere] and [MentionChannel]):
+	//   - <@U12345678> (user), <!subteam^S12345678> (user group), <!here> and <!channel>, in Slack's syntax. An
+	//     optional label (<@U12345678|jane>) is shown when the mention is muted. Slack does not accept labels with
+	//     spaces in user mentions.
+	//   - <@jane@example.com> (email, optional label), which the API translates to a user mention. If no Slack user
+	//     has the address (or the lookup fails), it is posted as plain text: the label, or else the address. At most
+	//     10 distinct addresses per text are looked up.
+	//   - Plain handles, such as @jane, @oncall, @here and @channel. Slack resolves the handles of users, and the API
+	//     translates the handles of user groups to user group mentions. Handles in code blocks and inline code are
+	//     ignored.
+	//
+	// @everyone (in any form) never notifies. Each mention notifies at most once an hour per issue: when an alert
+	// updates the issue within an hour of a mention notifying, that mention is muted (still shown, but it notifies no
+	// one). Muted explicit mentions are shown in bold, as their label, or else the name of the user or user group.
+	// Slack only notifies when a post is created, not when it is updated.
+	//
 	// This field is optional, but Header and Text cannot both be empty.
 	Text string `json:"text,omitzero"`
 
 	// TextWhenResolved is the main text (body) of the alert when in a resolved or info state.
 	// It is automatically truncated at MaxTextLength characters.
+	// Mentions in it notify no one (see Text).
 	// This field is optional. If unset, the Text field is used for all issue states.
 	TextWhenResolved string `json:"textWhenResolved,omitzero"`
 
 	// FallbackText is the text displayed in Slack notifications.
 	// It should be a short, human-readable summary of the alert, without markdown or line breaks.
 	// It is automatically truncated at MaxFallbackTextLength characters.
+	// Mentions in it notify no one (see Text).
 	// This field is optional. If unset, Slack decides what to display in notifications (which may not always be ideal).
 	FallbackText string `json:"fallbackText,omitzero"`
 
 	// Author is the 'author' of the alert (if relevant), displayed as a context block in the Slack post.
 	// It is automatically truncated at MaxAuthorLength characters.
+	// Mentions in it notify no one (see Text).
 	// This field is optional.
 	Author string `json:"author,omitzero"`
 
 	// Host is the 'host' on which the alert originated (if any), displayed as a context block in the Slack post.
 	// It is automatically truncated at MaxHostLength characters.
+	// Mentions in it notify no one (see Text).
 	// This field is optional.
 	Host string `json:"host,omitzero"`
 
 	// Footer is the 'footer' of the alert, displayed as a context block at the bottom of the Slack post.
 	// It is automatically truncated at MaxFooterLength characters.
+	// Mentions in it notify no one (see Text).
 	// This field is optional.
 	Footer string `json:"footer,omitzero"`
 
@@ -284,6 +309,7 @@ type Alert struct {
 	IconEmoji string `json:"iconEmoji,omitzero"`
 
 	// Fields are rendered in a compact format that allows for 2 columns of side-by-side text.
+	// Mentions in fields notify no one (see Text).
 	Fields []*Field `json:"fields,omitzero"`
 
 	// NotificationDelaySeconds is the number of seconds to wait before creating an actual Slack post.
