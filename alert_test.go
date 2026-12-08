@@ -1037,6 +1037,14 @@ func TestAlertValidation(t *testing.T) {
 		a.Clean()
 		require.ErrorContains(t, a.Validate(), "escalation[0].slackMentions[0] is not valid")
 
+		// Escalation mentions may be email mentions
+		a = &types.Alert{Header: "a", RouteKey: "b", Escalation: []*types.Escalation{{DelaySeconds: types.MinEscalationDelaySeconds, Severity: types.AlertError, SlackMentions: []string{"<@jane.doe@a-very-long-domain-name.example.com>", "<!here>"}}}}
+		a.Clean()
+		require.NoError(t, a.Validate())
+		a = &types.Alert{Header: "a", RouteKey: "b", Escalation: []*types.Escalation{{DelaySeconds: types.MinEscalationDelaySeconds, Severity: types.AlertError, SlackMentions: []string{"<@" + randString(types.MaxMentionEmailLength-11, randGen) + "@example.com>"}}}}
+		a.Clean()
+		require.ErrorContains(t, a.Validate(), "escalation[0].slackMentions[0] is not valid")
+
 		// Escalation moveToChannel must be a valid channel ID or channel name
 		a = &types.Alert{Header: "a", RouteKey: "b", Escalation: []*types.Escalation{{DelaySeconds: types.MinEscalationDelaySeconds, Severity: types.AlertError, MoveToChannel: "foo bar"}}}
 		a.Clean()
@@ -1045,6 +1053,35 @@ func TestAlertValidation(t *testing.T) {
 		a.Clean()
 		require.ErrorContains(t, a.Validate(), "escalation[0].moveToChannel is not valid")
 	})
+}
+
+func TestIsSlackEmailMention(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		in   string
+		want bool
+	}{
+		{"<@jane@example.com>", true},
+		{"<@Jane.Doe+alerts@sub.example.co.uk>", true},
+		{"<@" + strings.Repeat("a", types.MaxMentionEmailLength-12) + "@example.com>", true},
+		{"<@" + strings.Repeat("a", types.MaxMentionEmailLength-11) + "@example.com>", false},
+		{"<@U12345678>", false},
+		{"<@jane@example>", false},
+		{"<@jane@@example.com>", false},
+		{"<@jane doe@example.com>", false},
+		{"<@jane@example.com|Jane>", false},
+		{"jane@example.com", false},
+		{"<!here>", false},
+		{"", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.want, types.IsSlackEmailMention(tt.in))
+		})
+	}
 }
 
 func TestAlertEffectiveClient(t *testing.T) {

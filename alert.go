@@ -22,7 +22,14 @@ var (
 	IconRegex = regexp.MustCompile(fmt.Sprintf(`^:[^:]{1,%d}:$`, MaxIconEmojiLength))
 
 	// SlackMentionRegex matches valid Slack mentions, such as <!here>, <!channel> and <@U12345678>.
+	// Email mentions (see [SlackEmailMentionRegex]) are also valid in escalations.
 	SlackMentionRegex = regexp.MustCompile(fmt.Sprintf(`^((<!here>)|(<!channel>)|(<@[^>\s]{1,%d}>))$`, MaxMentionLength))
+
+	// SlackEmailMentionRegex matches a mention of a Slack user by email address, such as <@jane@example.com>.
+	// The API translates email mentions to user mentions (<@U12345678>) before queueing the alert, in the alert
+	// text and in escalation mentions. Group 1 is the email address. An email mention may be at most
+	// MaxMentionEmailLength characters (excluding angle brackets and @).
+	SlackEmailMentionRegex = regexp.MustCompile(`^<@([^@<>|\s]+@[^@<>|\s]+\.[^@<>|\s]+)>$`)
 )
 
 const (
@@ -65,6 +72,8 @@ const (
 	MaxIconEmojiLength = 50
 	// MaxMentionLength is the maximum length of a Slack mention (excluding angle brackets).
 	MaxMentionLength = 20
+	// MaxMentionEmailLength is the maximum length of the email address in an email mention (see SlackEmailMentionRegex).
+	MaxMentionEmailLength = 254
 	// MaxCorrelationIDLength is the maximum length of the correlation ID.
 	MaxCorrelationIDLength = 500
 
@@ -330,6 +339,8 @@ type Escalation struct {
 	DelaySeconds int `json:"delaySeconds,omitzero"`
 
 	// SlackMentions is a list of Slack mentions that should be added to the Slack post when the escalation is triggered.
+	// Each is <!here>, <!channel>, a user mention (<@U12345678>), or an email mention (<@jane@example.com>), which the
+	// API translates to a user mention, and drops if no Slack user has the email address.
 	SlackMentions []string `json:"slackMentions,omitzero"`
 
 	// MoveToChannel is the ID or name of the Slack channel where the alert should be moved when the escalation is triggered.
@@ -1097,6 +1108,14 @@ func (a *Alert) ValidateWebhooks() error {
 	return nil
 }
 
+// IsSlackEmailMention reports whether s is a valid email mention, such as <@jane@example.com> (see
+// [SlackEmailMentionRegex] and [MaxMentionEmailLength]).
+func IsSlackEmailMention(s string) bool {
+	m := SlackEmailMentionRegex.FindStringSubmatch(s)
+
+	return m != nil && len(m[1]) <= MaxMentionEmailLength
+}
+
 // ValidateEscalation validates all escalation points in the alert.
 // It checks that the escalation count is within limits, delays are properly spaced,
 // severities are valid for escalation, and Slack mentions and channels are valid.
@@ -1135,7 +1154,7 @@ func (a *Alert) ValidateEscalation() error {
 		}
 
 		for j, mention := range e.SlackMentions {
-			if !SlackMentionRegex.MatchString(mention) {
+			if !SlackMentionRegex.MatchString(mention) && !IsSlackEmailMention(mention) {
 				return fmt.Errorf("escalation[%d].slackMentions[%d] is not valid", index, j)
 			}
 		}
