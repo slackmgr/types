@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Insights event type `InsightsEventChannelRateLimit` (`channel.rate_limit`): the alert rate limit of a channel over one minute, recorded by the API server, with the value keys `InsightsValueRateLimitTokensMin` (`rate_limit_tokens_min`, lowest number of tokens left in the bucket), `InsightsValueRateLimitBurst` (`rate_limit_burst`, bucket size) and `InsightsValueRateLimitDenied` (`rate_limit_denied`, rate limited checks)
+
 ## [0.19.0] - 2026-12-08
 
 ### Added

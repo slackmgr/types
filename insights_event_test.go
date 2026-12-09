@@ -77,3 +77,13 @@ func TestInsightsEvent_Normalize(t *testing.T) {
 		assert.Equal(t, "short", e.Detail)
 	})
 }
+
+// TestInsightsEvent_RateLimitWireValues guards the stored names of the rate limit event and values, which dashboards query.
+func TestInsightsEvent_RateLimitWireValues(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "channel.rate_limit", string(types.InsightsEventChannelRateLimit))
+	assert.Equal(t, "rate_limit_tokens_min", types.InsightsValueRateLimitTokensMin)
+	assert.Equal(t, "rate_limit_burst", types.InsightsValueRateLimitBurst)
+	assert.Equal(t, "rate_limit_denied", types.InsightsValueRateLimitDenied)
+}

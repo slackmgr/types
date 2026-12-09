@@ -131,9 +131,21 @@ const (
 
 // Channel and recorder events.
 const (
-	// InsightsEventChannelStats is a periodic snapshot of the open issues in a channel, recorded while the channel
-	// has open issues. Values hold counts such as [InsightsValueOpen]. Detail holds the channel name at the time.
+	// InsightsEventChannelStats is a periodic snapshot of the open issues in a channel, recorded by the manager while
+	// the channel has open issues. Values hold counts such as [InsightsValueOpen]. Detail holds the channel name at the time.
 	InsightsEventChannelStats InsightsEventType = "channel.stats"
+
+	// InsightsEventChannelRateLimit summarizes the alert rate limit of a channel over one minute, recorded by the API
+	// server (when configured with an insights sink). Each API instance records at most one per channel and minute,
+	// for the minutes in which it checked the rate limit of the channel. Time is the start of the minute (UTC), so the
+	// event falls in the matching epoch-aligned time bucket. Count is the number of rate limit checks (requests) of the
+	// channel in the minute on that instance.
+	//
+	// Values hold [InsightsValueRateLimitTokensMin], [InsightsValueRateLimitBurst] and [InsightsValueRateLimitDenied].
+	// With several API instances sharing one bucket, the lowest level of a minute is the minimum of
+	// [InsightsValueRateLimitTokensMin] over the events of all instances. Nothing is recorded for checks that failed
+	// (the API then allows the alerts), so a minute without events has no known level.
+	InsightsEventChannelRateLimit InsightsEventType = "channel.rate_limit"
 
 	// InsightsEventGap is recorded by an insights recorder after events were lost (e.g. buffer overflow or write
 	// errors). Count and the [InsightsValueLostEvents] value hold the number of lost events since the previous gap event.
@@ -294,6 +306,21 @@ const (
 
 	// InsightsValueLostEvents is the number of events lost since the previous gap event ([InsightsEventGap]).
 	InsightsValueLostEvents = "lost_events"
+
+	// InsightsValueRateLimitTokensMin is the lowest number of whole tokens left in the alert rate limit bucket of the
+	// channel during the minute ([InsightsEventChannelRateLimit]): the level after each accepted request, or the
+	// level found by a rate limited request (which takes no tokens). Aggregate it with min.
+	InsightsValueRateLimitTokensMin = "rate_limit_tokens_min"
+
+	// InsightsValueRateLimitBurst is the size of the alert rate limit bucket (the allowed burst) in force during the
+	// minute ([InsightsEventChannelRateLimit]). Aggregate it with max.
+	InsightsValueRateLimitBurst = "rate_limit_burst"
+
+	// InsightsValueRateLimitDenied is the number of rate limit checks in the minute in which the channel had too few
+	// tokens ([InsightsEventChannelRateLimit]). A request with alerts for several channels is rejected as a whole, so
+	// it only counts for the channels that had too few tokens, while its [InsightsEventAlertRejected] events are
+	// recorded for the alerts of all its channels. Aggregate it with sum.
+	InsightsValueRateLimitDenied = "rate_limit_denied"
 )
 
 // InsightsMaxDetailLen is the maximum length of [InsightsEvent.Detail]. Longer values are truncated by [InsightsEvent.Normalize].
@@ -366,7 +393,8 @@ type InsightsEvent struct {
 	Detail string `json:"detail,omitempty"`
 
 	// Values holds event-specific numeric facts, keyed by the InsightsValue* constants. It is only used on
-	// low-frequency events, to keep the cost of recording high-frequency events minimal.
+	// low-frequency events, to keep the cost of recording high-frequency events minimal (e.g. the alert rate limit
+	// level is recorded as one [InsightsEventChannelRateLimit] per channel and minute, not on [InsightsEventAlertQueued]).
 	Values map[string]float64 `json:"values,omitempty"`
 }
 

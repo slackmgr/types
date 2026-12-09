@@ -421,7 +421,7 @@ type RouteMatchRule struct {
 
 ## Insights
 
-Insights is an optional, queryable record of what the Slack Manager does: alert outcomes, issue lifecycle, user commands, Slack posts and periodic channel snapshots. It complements logs and metrics with a per-channel, per-issue, human-oriented view for dashboards.
+Insights is an optional, queryable record of what the Slack Manager does: alert outcomes, issue lifecycle, user commands, Slack posts, periodic channel snapshots and the per-minute alert rate limit level of each channel. It complements logs and metrics with a per-channel, per-issue, human-oriented view for dashboards.
 
 ### InsightsEvent
 
@@ -460,7 +460,7 @@ All insights interfaces are optional. `DB` is unchanged, and implementations wit
 
 `ErrInsightsNotSupported` is returned when insights are not available. Queries (`InsightsCountQuery`, `InsightsStatsQuery`, `InsightsListQuery`) have a `Validate()` method enforcing shared limits, e.g. a maximum time range of 366 days and at most 2000 time buckets.
 
-Count and stats queries can group by the dimensions `bucket`, `channel`, `related_channel`, `type`, `reason`, `severity`, `route_key`, `alert_type`, `host`, `author`, `client`, `actor`, `correlation_id` and `issue` (`InsightsDimension*`). `InsightsFilter` filters on the time range (required), the list fields `ChannelIDs`, `RelatedChannelIDs`, `Types`, `Reasons`, `Severities`, `RouteKeys` and `Clients` (each at most `MaxInsightsFilterValues` values, matching any of them), and the single values `IssueID`, `CorrelationID` and `ActorID`. Events without a client (e.g. `channel.stats`, `insights.gap`) never match a `Clients` filter.
+Count and stats queries can group by the dimensions `bucket`, `channel`, `related_channel`, `type`, `reason`, `severity`, `route_key`, `alert_type`, `host`, `author`, `client`, `actor`, `correlation_id` and `issue` (`InsightsDimension*`). `InsightsFilter` filters on the time range (required), the list fields `ChannelIDs`, `RelatedChannelIDs`, `Types`, `Reasons`, `Severities`, `RouteKeys` and `Clients` (each at most `MaxInsightsFilterValues` values, matching any of them), and the single values `IssueID`, `CorrelationID` and `ActorID`. Events without a client (e.g. `channel.stats`, `channel.rate_limit`, `insights.gap`) never match a `Clients` filter.
 
 Count and stats queries return at most `MaxInsightsRows` (10,000) groups. With an explicit `Limit` (e.g. top-N), further groups are silently dropped. Without one, a query matching more groups fails with `ErrInsightsTooManyRows` rather than returning a truncated result.
 
