@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-09
+
 ### Added
 - Insights event type `InsightsEventChannelRateLimit` (`channel.rate_limit`): the alert rate limit of a channel over one minute, recorded by the API server, with the value keys `InsightsValueRateLimitTokensMin` (`rate_limit_tokens_min`, lowest number of tokens left in the bucket), `InsightsValueRateLimitBurst` (`rate_limit_burst`, bucket size) and `InsightsValueRateLimitDenied` (`rate_limit_denied`, rate limited checks)
 
@@ -224,7 +226,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 See git history for changes in v0.1.4 and earlier versions.
 
-[Unreleased]: https://github.com/slackmgr/types/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/slackmgr/types/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/slackmgr/types/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/slackmgr/types/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/slackmgr/types/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/slackmgr/types/compare/v0.16.0...v0.17.0
