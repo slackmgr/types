@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `Alert.RemoveNULCharacters`: removes NUL characters (U+0000) from every string in the alert, including `metadata`, webhook payloads and map keys
+- Insights reason `InsightsReasonCorruptMoveMapping` (`corrupt_move_mapping`) for `InsightsEventAlertDropped`: the move mapping for the alert could not be read from the database
+
+### Changed
+- `Alert.Clean` removes NUL characters. PostgreSQL cannot store them in text or JSONB, so an alert with one could never be saved
+
 ## [0.20.0] - 2026-12-09
 
 ### Added

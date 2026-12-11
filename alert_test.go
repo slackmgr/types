@@ -810,7 +810,7 @@ func TestAlertValidation(t *testing.T) {
 		require.ErrorContains(t, a.Validate(), "webhook[0].url is not a valid absolute URL")
 
 		// Non-HTTP URL (custom handler) must be valid ASCII
-		a = &types.Alert{Header: "a", RouteKey: "b", Webhooks: []*types.Webhook{{ID: "foo", URL: "custom-handler\x00invalid", ButtonText: "press me"}}}
+		a = &types.Alert{Header: "a", RouteKey: "b", Webhooks: []*types.Webhook{{ID: "foo", URL: "custom-handler\x01invalid", ButtonText: "press me"}}}
 		a.Clean()
 		require.ErrorContains(t, a.Validate(), "webhook[0].url contains invalid characters")
 

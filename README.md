@@ -151,7 +151,8 @@ func NewInfoAlert() *Alert      // Severity: info
 | `Client` | `string` | Optional, free-form identifier of the client (monitoring tool or integration) that produced the alert (max 100 chars, auto-truncated). Used only for grouping, filtering and reporting (insights and dashboards), never for routing or Slack rendering |
 
 **Methods:**
-- `Clean()`: Normalizes and truncates all fields to valid values
+- `Clean()`: Normalizes and truncates all fields to valid values, and removes NUL characters
+- `RemoveNULCharacters()`: Removes NUL characters (U+0000) from every string in the alert, including `Metadata` and webhook payloads. PostgreSQL cannot store them
 - `Validate()`: Returns error if any field is invalid
 - `UniqueID()`: Returns a deterministic, base64-encoded unique ID
 - `EffectiveClient()`: Returns the client used for grouping and reporting: the trimmed `Client`, else the trimmed `Username`, else `UnknownClient` (`"unknown"`). Falling back to `Username` is permanent, supported behaviour, so setting `Client` is optional

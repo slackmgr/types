@@ -31,8 +31,8 @@ const (
 	InsightsEventAlertIgnored InsightsEventType = "alert.ignored"
 
 	// InsightsEventAlertDropped means the alert was queued, but permanently discarded by the manager without being processed or saved.
-	// The reason is one of [InsightsReasonInvalid], [InsightsReasonMissingEncryptionKey], [InsightsReasonCorruptIssue]
-	// or [InsightsReasonUnreadable].
+	// The reason is one of [InsightsReasonInvalid], [InsightsReasonMissingEncryptionKey], [InsightsReasonCorruptIssue],
+	// [InsightsReasonCorruptMoveMapping] or [InsightsReasonUnreadable].
 	InsightsEventAlertDropped InsightsEventType = "alert.dropped"
 
 	// InsightsEventAlertRetried means a processing attempt was aborted and the alert was returned to the queue for redelivery.
@@ -177,6 +177,10 @@ const (
 
 	// InsightsReasonCorruptIssue means the matching issue in the database could not be read.
 	InsightsReasonCorruptIssue = "corrupt_issue"
+
+	// InsightsReasonCorruptMoveMapping means the move mapping for the alert's channel and correlation ID could not be
+	// read from the database.
+	InsightsReasonCorruptMoveMapping = "corrupt_move_mapping"
 
 	// InsightsReasonUnreadable means the queue message could not be unmarshalled.
 	InsightsReasonUnreadable = "unreadable"

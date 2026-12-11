@@ -584,10 +584,12 @@ func (a *Alert) EffectiveClient() string {
 }
 
 // Clean normalizes and sanitizes all alert fields.
-// It trims whitespace, normalizes case where appropriate, truncates certain fields that exceed maximum lengths,
+// It removes NUL characters (see [Alert.RemoveNULCharacters]), trims whitespace, normalizes case where appropriate, truncates certain fields that exceed maximum lengths,
 // and applies default values for empty or invalid fields (e.g., sets Severity to 'error' if empty).
 // This method should be called before validation to ensure consistent data.
 func (a *Alert) Clean() {
+	a.RemoveNULCharacters()
+
 	if time.Since(a.Timestamp) > MaxTimestampAge {
 		a.Timestamp = time.Now()
 	}
