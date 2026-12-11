@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-11
+
 ### Added
 - `Alert.RemoveNULCharacters`: removes NUL characters (U+0000) from every string in the alert, including `metadata`, webhook payloads and map keys
 - Insights reason `InsightsReasonCorruptMoveMapping` (`corrupt_move_mapping`) for `InsightsEventAlertDropped`: the move mapping for the alert could not be read from the database
@@ -233,7 +235,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 See git history for changes in v0.1.4 and earlier versions.
 
-[Unreleased]: https://github.com/slackmgr/types/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/slackmgr/types/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/slackmgr/types/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/slackmgr/types/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/slackmgr/types/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/slackmgr/types/compare/v0.17.0...v0.18.0
