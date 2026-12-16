@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-16
+
 ### Added
 - `Alert.Handoff` (`handoff`) and the `Handoff` type: optional settings for the handoff of issues in direct messages to the channel of their route key and alert type. `buttonText` overrides the default button text (max `MaxHandoffButtonTextLength` characters), and `disabled` turns the handoff off. Cleaned and validated by `Alert.Clean` and `Alert.Validate` (`Alert.ValidateHandoff`)
 - `InsightsReasonHandoff`: reason of `issue.moved` events for issues handed off from a direct message
@@ -239,7 +241,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 See git history for changes in v0.1.4 and earlier versions.
 
-[Unreleased]: https://github.com/slackmgr/types/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/slackmgr/types/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/slackmgr/types/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/slackmgr/types/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/slackmgr/types/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/slackmgr/types/compare/v0.18.0...v0.19.0
