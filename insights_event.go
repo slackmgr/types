@@ -220,6 +220,10 @@ const (
 
 	// InsightsReasonEscalation means the issue was moved by an escalation rule.
 	InsightsReasonEscalation = "escalation"
+
+	// InsightsReasonHandoff means the issue was handed off from a direct message to the channel of its route key,
+	// by the recipient (see [Handoff]).
+	InsightsReasonHandoff = "handoff"
 )
 
 // Reasons used by [InsightsEventIssueArchived], describing how the issue ended.

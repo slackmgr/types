@@ -142,6 +142,7 @@ func NewInfoAlert() *Alert      // Severity: info
 | `SlackChannelID` | `string` | Target Slack channel ID or name |
 | `RecipientKey` | `string` | Routing to a single Slack user (direct message) via the configured `RecipientResolver` (max 1000 chars). Ignored when `SlackChannelID` is set; takes precedence over `RouteKey`, which is the fallback when the resolver finds no recipient |
 | `RouteKey` | `string` | Alternative routing via configured routes |
+| `Handoff` | `*Handoff` | Optional handoff settings for issues in direct messages (see [Handoff](#handoff)) |
 | `IssueFollowUpEnabled` | `bool` | Whether to track this alert as an issue. If false (always for new info alerts), the alert is a fire-and-forget notification: a Slack post only, never counted as an issue |
 | `AutoResolveSeconds` | `int` | Auto-resolve after N seconds (30 - 63,113,851) |
 | `Webhooks` | `[]*Webhook` | Interactive buttons (max 5) |
@@ -224,6 +225,19 @@ type Escalation struct {
 - Severity can only be panic, error, or warning (not resolved or info)
 - Maximum 3 escalation points per alert
 - `SlackMentions` (max 10 per escalation) accepts `<!here>`, `<!channel>`, user mentions (`<@U12345678>`), user group mentions (`<!subteam^S12345678>`), email mentions (`<@jane@example.com>`) and handles (`@oncall`). Labels are not allowed. The API translates email mentions to user mentions (dropping unknown addresses) and user group handles to user group mentions; other handles are kept, and Slack resolves user handles
+
+### Handoff
+
+An alert routed to a single Slack user by `RecipientKey`, that also has a `RouteKey`, gets a button in the direct message that lets the recipient hand the issue off to the channel that the route key and alert type map to. The handoff moves the issue to that channel, and cannot be undone: the issue cannot be moved back to the direct message, or on to another channel.
+
+```go
+type Handoff struct {
+    ButtonText string // Button label (max 25 chars); if empty, the manager settings default is used
+    Disabled   bool   // If true, the issue gets no handoff button
+}
+```
+
+`Handoff` is optional: if nil, the handoff is enabled with the default button text. `IsDisabled()` is nil-safe. Handoffs are recorded as `issue.moved` insights events with the reason `InsightsReasonHandoff`.
 
 ### Webhook
 
@@ -618,6 +632,7 @@ The package defines extensive validation constants. Key limits include:
 | `DefaultWebhookAfterClickResetSeconds` | 300 | Default webhook after-click reset delay |
 | `MaxWebhookAfterClickResetSeconds` | 86,400 | Maximum webhook after-click reset delay (24h) |
 | `MaxWebhookResultMessageLength` | 1,000 | Webhook result message length |
+| `MaxHandoffButtonTextLength` | 25 | Handoff button text length |
 | `MaxEscalationCount` | 3 | Escalation points per alert |
 | `MaxEscalationSlackMentionCount` | 10 | Slack mentions per escalation |
 | `MaxMentionLength` | 20 | Escalation user/user group mention length (excluding angle brackets) |
@@ -628,7 +643,7 @@ The package defines extensive validation constants. Key limits include:
 | `MinEscalationDelaySeconds` | 30 | Minimum first escalation delay |
 | `MinEscalationDelayDiffSeconds` | 30 | Minimum time between escalations |
 
-See `alert.go` and `webhook_after_click.go` for the complete list of constants.
+See `alert.go`, `handoff.go` and `webhook_after_click.go` for the complete list of constants.
 
 ## License
 

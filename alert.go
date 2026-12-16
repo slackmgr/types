@@ -282,7 +282,8 @@ type Alert struct {
 	// It is ignored when SlackChannelID is set. It takes precedence over RouteKey: when both are set, RouteKey is used
 	// only if the resolver finds no recipient.
 	// The resolver must return the same recipient for the same alert for as long as its issue is open. Issues are tied
-	// to the direct message they were created in, and cannot be moved to or from a direct message.
+	// to the direct message they were created in. They cannot be moved to a direct message, and can be moved out of
+	// one only by a handoff (see Handoff).
 	RecipientKey string `json:"recipientKey,omitzero"`
 
 	// RouteKey is the case-insensitive route key of the alert, used for routing to the correct Slack channel by the API.
@@ -292,6 +293,12 @@ type Alert struct {
 	// resolver finds no recipient.
 	// If SlackChannelID, RecipientKey and RouteKey are all empty, the API will still accept the alert IF a fallback mapping exists. Otherwise, it will return an error.
 	RouteKey string `json:"routeKey,omitzero"`
+
+	// Handoff optionally configures the handoff of the issue, when the alert is routed to a single Slack user by
+	// RecipientKey and also has a RouteKey: the recipient can hand the issue off to the channel that RouteKey and
+	// Type map to. See [Handoff].
+	// If nil, the handoff is enabled with the default button text.
+	Handoff *Handoff `json:"handoff,omitzero"`
 
 	// Username is the username that the alert should be posted as in Slack.
 	// This field is optional. If omitted, the alert is posted as the default bot user.
@@ -604,6 +611,8 @@ func (a *Alert) Clean() {
 
 	a.RecipientKey = strings.TrimSpace(a.RecipientKey)
 
+	a.Handoff.clean()
+
 	a.Header = strings.ReplaceAll(strings.TrimSpace(a.Header), "\n", " ")
 	a.Header = truncateStringIfNeeded(a.Header, MaxHeaderLength)
 
@@ -753,6 +762,10 @@ func (a *Alert) Validate() error {
 		return err
 	}
 
+	if err := a.ValidateHandoff(); err != nil {
+		return err
+	}
+
 	if err := a.ValidateHeaderAndText(); err != nil {
 		return err
 	}
@@ -817,6 +830,11 @@ func (a *Alert) ValidateRecipientKey() error {
 	}
 
 	return nil
+}
+
+// ValidateHandoff validates the handoff settings, if set.
+func (a *Alert) ValidateHandoff() error {
+	return a.Handoff.validate()
 }
 
 // ValidateHeaderAndText validates that at least one of Header or Text is non-empty.

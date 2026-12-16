@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `Alert.Handoff` (`handoff`) and the `Handoff` type: optional settings for the handoff of issues in direct messages to the channel of their route key and alert type. `buttonText` overrides the default button text (max `MaxHandoffButtonTextLength` characters), and `disabled` turns the handoff off. Cleaned and validated by `Alert.Clean` and `Alert.Validate` (`Alert.ValidateHandoff`)
+- `InsightsReasonHandoff`: reason of `issue.moved` events for issues handed off from a direct message
+
 ## [0.21.0] - 2026-12-11
 
 ### Added
