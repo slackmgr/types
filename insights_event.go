@@ -133,6 +133,10 @@ const (
 const (
 	// InsightsEventChannelStats is a periodic snapshot of the open issues in a channel, recorded by the manager while
 	// the channel has open issues. Values hold counts such as [InsightsValueOpen]. Detail holds the channel name at the time.
+	//
+	// For a direct message (alerts routed to a single user, see [Alert.RecipientKey]), which has no name, ActorID
+	// and ActorName hold the Slack user ID and name of the recipient, and Detail the name of the recipient (or the
+	// channel ID, if the name is unknown).
 	InsightsEventChannelStats InsightsEventType = "channel.stats"
 
 	// InsightsEventChannelRateLimit summarizes the alert rate limit of a channel over one minute, recorded by the API
@@ -388,10 +392,12 @@ type InsightsEvent struct {
 	// It is empty for events that do not relate to an alert or issue. At most [InsightsMaxClientLen] characters.
 	Client string `json:"client,omitempty"`
 
-	// ActorID is the Slack user ID of the user who caused the event (commands).
+	// ActorID is the Slack user ID of the user who caused the event (commands), or the recipient of a direct
+	// message ([InsightsEventChannelStats]).
 	ActorID string `json:"actorId,omitempty"`
 
-	// ActorName is the real name of the user who caused the event (commands).
+	// ActorName is the real name of the user who caused the event (commands), or the name of the recipient of a
+	// direct message ([InsightsEventChannelStats]).
 	ActorName string `json:"actorName,omitempty"`
 
 	// Count is an event-specific count, e.g. the issue alert count at the time of the event.
