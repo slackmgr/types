@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** `Alert.Validate` and `Alert.ValidateWebhooks` reject webhook inputs that Slack cannot show in the confirmation dialog: `WebhookPlainTextInput.Description`, `WebhookCheckboxInput.Label` and `WebhookCheckboxOption.Text` are required (not empty or only whitespace), and `WebhookCheckboxInput.Options` must have at least one option
+- **Breaking:** `Alert.ValidateLink` only accepts `http` and `https` URLs with a host, without whitespace, `<` and `>`, of at most `MaxLinkLength` (3000) characters. A link with `<!channel>` notified the channel in Slack
+- **Breaking:** `Alert.ValidateFields` rejects nil fields, which made the Slack Manager panic
+
+### Fixed
+- The `Webhook.ConfirmationText` comment no longer says that the default header references the webhook URL
+
 ## [0.22.1] - 2026-12-17
 
 ### Changed

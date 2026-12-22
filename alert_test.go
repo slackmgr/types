@@ -954,7 +954,7 @@ func TestAlertValidation(t *testing.T) {
 		require.ErrorContains(t, a.Validate(), "webhook[0].checkboxInput[0].id is required")
 
 		// Checkbox ID must be unique
-		a = &types.Alert{Header: "a", RouteKey: "b", Webhooks: []*types.Webhook{{ID: "foo", URL: "http://foo.bar", ButtonText: "press me", CheckboxInput: []*types.WebhookCheckboxInput{{ID: "foo", Label: "foo"}, {ID: "foo", Label: "foo"}}}}}
+		a = &types.Alert{Header: "a", RouteKey: "b", Webhooks: []*types.Webhook{{ID: "foo", URL: "http://foo.bar", ButtonText: "press me", CheckboxInput: []*types.WebhookCheckboxInput{{ID: "foo", Label: "foo", Options: []*types.WebhookCheckboxOption{{Value: "a", Text: "a"}}}, {ID: "foo", Label: "foo"}}}}}
 		a.Clean()
 		require.ErrorContains(t, a.Validate(), "webhook[0].checkboxInput[1].id must be unique")
 
@@ -982,7 +982,7 @@ func TestAlertValidation(t *testing.T) {
 		require.ErrorContains(t, a.Validate(), "webhook[0].checkboxInput[0].options[0].value is required")
 
 		// Checkbox option value must be unique
-		a = &types.Alert{Header: "a", RouteKey: "b", Webhooks: []*types.Webhook{{ID: "foo", URL: "http://foo.bar", ButtonText: "press me", CheckboxInput: []*types.WebhookCheckboxInput{{ID: "foo", Label: "foo", Options: []*types.WebhookCheckboxOption{{Value: "foo"}, {Value: "foo"}}}}}}}
+		a = &types.Alert{Header: "a", RouteKey: "b", Webhooks: []*types.Webhook{{ID: "foo", URL: "http://foo.bar", ButtonText: "press me", CheckboxInput: []*types.WebhookCheckboxInput{{ID: "foo", Label: "foo", Options: []*types.WebhookCheckboxOption{{Value: "foo", Text: "foo"}, {Value: "foo", Text: "foo"}}}}}}}
 		a.Clean()
 		require.ErrorContains(t, a.Validate(), "webhook[0].checkboxInput[0].options[1].value must be unique")
 
@@ -1538,6 +1538,85 @@ func TestAlertValidationAdditional(t *testing.T) {
 		}}}
 		a.Clean()
 		require.ErrorContains(t, a.Validate(), "options[0].value is too long")
+	})
+
+	t.Run("webhook inputs must have the texts and options that Slack requires", func(t *testing.T) {
+		t.Parallel()
+
+		validate := func(text *types.WebhookPlainTextInput, checkbox *types.WebhookCheckboxInput) error {
+			hook := &types.Webhook{ID: "foo", URL: "http://foo.bar", ButtonText: "press me"}
+
+			if text != nil {
+				hook.PlainTextInput = []*types.WebhookPlainTextInput{text}
+			}
+
+			if checkbox != nil {
+				hook.CheckboxInput = []*types.WebhookCheckboxInput{checkbox}
+			}
+
+			return (&types.Alert{Webhooks: []*types.Webhook{hook}}).ValidateWebhooks()
+		}
+
+		options := func(text string) []*types.WebhookCheckboxOption {
+			return []*types.WebhookCheckboxOption{{Value: "a", Text: text}}
+		}
+
+		require.NoError(t, validate(
+			&types.WebhookPlainTextInput{ID: "text", Description: "Text"},
+			&types.WebhookCheckboxInput{ID: "box", Label: "Box", Options: options("A")},
+		))
+
+		for _, blank := range []string{"", " \t"} {
+			require.ErrorContains(t, validate(&types.WebhookPlainTextInput{ID: "text", Description: blank}, nil),
+				"webhook[0].plainTextInput[0].description is required")
+			require.ErrorContains(t, validate(nil, &types.WebhookCheckboxInput{ID: "box", Label: blank, Options: options("A")}),
+				"webhook[0].checkboxInput[0].label is required")
+			require.ErrorContains(t, validate(nil, &types.WebhookCheckboxInput{ID: "box", Label: "Box", Options: options(blank)}),
+				"webhook[0].checkboxInput[0].options[0].text is required")
+		}
+
+		for _, empty := range [][]*types.WebhookCheckboxOption{nil, {}} {
+			require.ErrorContains(t, validate(nil, &types.WebhookCheckboxInput{ID: "box", Label: "Box", Options: empty}),
+				"webhook[0].checkboxInput[0].options must have at least one option")
+		}
+	})
+
+	t.Run("nil field should return error in validation", func(t *testing.T) {
+		t.Parallel()
+
+		a := &types.Alert{Header: "a", Fields: []*types.Field{{Title: "a"}, nil}}
+		a.Clean()
+		require.ErrorContains(t, a.Validate(), "field[1] is nil")
+	})
+
+	t.Run("link must be an http or https URL that Slack accepts", func(t *testing.T) {
+		t.Parallel()
+
+		const prefix = "https://foo.bar/"
+
+		tests := map[string]string{
+			"https://foo.bar":                                               "",
+			"HTTPS://foo.bar/a%20b?q=<nil>":                                 "link cannot contain whitespace, < or >",
+			"http://foo.bar:8080/a%20b?q=a|b&c=@jane":                       "",
+			prefix + strings.Repeat("a", types.MaxLinkLength-len(prefix)):   "",
+			prefix + strings.Repeat("a", types.MaxLinkLength-len(prefix)+1): "link is too long",
+			prefix + "<!channel>":                                           "link cannot contain whitespace, < or >",
+			prefix + "a b":                                                  "link cannot contain whitespace, < or >",
+			prefix + "a\u00a0b":                                             "link cannot contain whitespace, < or >",
+			"mailto:a@foo.bar":                                              "expected http:// or https://",
+			"javascript:alert(1)":                                           "expected http:// or https://",
+			"https:///path":                                                 "expected http:// or https://",
+		}
+
+		for link, want := range tests {
+			err := (&types.Alert{Link: link}).ValidateLink()
+
+			if want == "" {
+				require.NoError(t, err, link)
+			} else {
+				require.ErrorContains(t, err, want, link)
+			}
+		}
 	})
 
 	t.Run("nil webhook should return error in validation", func(t *testing.T) {

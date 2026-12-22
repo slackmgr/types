@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -66,6 +67,8 @@ const (
 	MaxHostLength = 100
 	// MaxFooterLength is the maximum length of the footer field.
 	MaxFooterLength = 300
+	// MaxLinkLength is the maximum length of the link (Slack limit for a text object: 3000 characters).
+	MaxLinkLength = 3000
 	// MaxUsernameLength is the maximum length of the bot username.
 	MaxUsernameLength = 100
 	// MaxClientLength is the maximum length of the client identifier ([Alert.Client]).
@@ -239,7 +242,9 @@ type Alert struct {
 	Footer string `json:"footer,omitzero"`
 
 	// Link is an optional link (url) to more information about the alert, displayed as a context block in the Slack post.
-	// This field is optional, but if set, it must be a valid absolute URL, starting with http:// or https://
+	// This field is optional, but if set, it must be a valid absolute URL, starting with http:// or https://,
+	// without whitespace, < and >.
+	// Maximum length: MaxLinkLength characters.
 	Link string `json:"link,omitzero"`
 
 	// IssueFollowUpEnabled controls whether the issue is tracked after the initial Slack post.
@@ -317,6 +322,7 @@ type Alert struct {
 
 	// Fields are rendered in a compact format that allows for 2 columns of side-by-side text.
 	// Mentions in fields notify no one (see Text).
+	// Maximum of MaxFieldCount fields. The items cannot be nil.
 	Fields []*Field `json:"fields,omitzero"`
 
 	// NotificationDelaySeconds is the number of seconds to wait before creating an actual Slack post.
@@ -410,7 +416,7 @@ type Webhook struct {
 
 	// ConfirmationText is the text displayed as the header of the confirmation dialog
 	// shown before triggering the webhook.
-	// If empty, a default header referencing the webhook URL is used.
+	// If empty, a generic default header is used.
 	// Ignored when SkipConfirmationDialog is true.
 	// Maximum length: MaxWebhookConfirmationTextLength characters.
 	ConfirmationText string `json:"confirmationText,omitzero"`
@@ -479,6 +485,7 @@ type WebhookPlainTextInput struct {
 	ID string `json:"id,omitzero"`
 
 	// Description is the label shown above the input field.
+	// Required, and cannot be only whitespace, since Slack requires a label.
 	// Maximum length: MaxWebhookInputDescriptionLength characters.
 	Description string `json:"description,omitzero"`
 
@@ -510,10 +517,12 @@ type WebhookCheckboxInput struct {
 	ID string `json:"id,omitzero"`
 
 	// Label is the text displayed above the checkbox group.
+	// Required, and cannot be only whitespace, since Slack requires a label.
 	// Maximum length: MaxWebhookInputLabelLength characters.
 	Label string `json:"label,omitzero"`
 
 	// Options is the list of checkbox options available in this group.
+	// At least one option is required.
 	// Maximum of MaxWebhookCheckboxOptionCount options.
 	Options []*WebhookCheckboxOption `json:"options,omitzero"`
 }
@@ -526,6 +535,7 @@ type WebhookCheckboxOption struct {
 	Value string `json:"value,omitzero"`
 
 	// Text is the label displayed next to the checkbox.
+	// Required, and cannot be only whitespace, since Slack requires a text.
 	// Maximum length: MaxWebhookCheckboxOptionTextLength characters.
 	Text string `json:"text,omitzero"`
 
@@ -860,19 +870,28 @@ func (a *Alert) ValidateIcon() error {
 	return nil
 }
 
-// ValidateLink validates that Link, if set, is a valid absolute URL with a scheme.
+// ValidateLink validates that Link, if set, is an absolute http or https URL of at most MaxLinkLength characters,
+// without whitespace, < and >. Slack would show other schemes as text, and <!channel> in a link as a mention.
 func (a *Alert) ValidateLink() error {
 	if a.Link == "" {
 		return nil
 	}
 
-	url, err := url.ParseRequestURI(a.Link)
-	if err != nil {
+	if len(a.Link) > MaxLinkLength {
+		return fmt.Errorf("link is too long, expected length <=%d", MaxLinkLength)
+	}
+
+	u, err := url.ParseRequestURI(a.Link)
+	if err != nil || u.Scheme == "" {
 		return errors.New("link is not a valid absolute URL")
 	}
 
-	if url.Scheme == "" {
-		return errors.New("link is not a valid absolute URL")
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return errors.New("link is not a valid absolute URL, expected http:// or https://")
+	}
+
+	if strings.ContainsFunc(a.Link, func(r rune) bool { return r == '<' || r == '>' || unicode.IsSpace(r) }) {
+		return errors.New("link cannot contain whitespace, < or >")
 	}
 
 	return nil
@@ -938,10 +957,16 @@ func (a *Alert) ValidateIgnoreIfTextContains() error {
 	return nil
 }
 
-// ValidateFields validates that the number of fields does not exceed MaxFieldCount.
+// ValidateFields validates that the number of fields does not exceed MaxFieldCount, and that no field is nil.
 func (a *Alert) ValidateFields() error {
 	if len(a.Fields) > MaxFieldCount {
 		return fmt.Errorf("too many fields, expected <=%d", MaxFieldCount)
+	}
+
+	for index, field := range a.Fields {
+		if field == nil {
+			return fmt.Errorf("field[%d] is nil", index)
+		}
 	}
 
 	return nil
@@ -1071,6 +1096,10 @@ func (a *Alert) ValidateWebhooks() error {
 				return fmt.Errorf("webhook[%d].plainTextInput[%d].id is too long, expected <=%d", index, inputIndex, MaxWebhookInputIDLength)
 			}
 
+			if strings.TrimSpace(input.Description) == "" {
+				return fmt.Errorf("webhook[%d].plainTextInput[%d].description is required", index, inputIndex)
+			}
+
 			if len(input.Description) > MaxWebhookInputDescriptionLength {
 				return fmt.Errorf("webhook[%d].plainTextInput[%d].description is too long, expected <=%d", index, inputIndex, MaxWebhookInputDescriptionLength)
 			}
@@ -1119,8 +1148,16 @@ func (a *Alert) ValidateWebhooks() error {
 				return fmt.Errorf("webhook[%d].checkboxInput[%d].id is too long, expected <=%d", index, inputIndex, MaxWebhookInputIDLength)
 			}
 
+			if strings.TrimSpace(input.Label) == "" {
+				return fmt.Errorf("webhook[%d].checkboxInput[%d].label is required", index, inputIndex)
+			}
+
 			if len(input.Label) > MaxWebhookInputLabelLength {
 				return fmt.Errorf("webhook[%d].checkboxInput[%d].label is too long, expected <=%d", index, inputIndex, MaxWebhookInputLabelLength)
+			}
+
+			if len(input.Options) == 0 {
+				return fmt.Errorf("webhook[%d].checkboxInput[%d].options must have at least one option", index, inputIndex)
 			}
 
 			if len(input.Options) > MaxWebhookCheckboxOptionCount {
@@ -1147,6 +1184,10 @@ func (a *Alert) ValidateWebhooks() error {
 				}
 
 				values[option.Value] = struct{}{}
+
+				if strings.TrimSpace(option.Text) == "" {
+					return fmt.Errorf("webhook[%d].checkboxInput[%d].options[%d].text is required", index, inputIndex, optionIndex)
+				}
 
 				if len(option.Text) > MaxWebhookCheckboxOptionTextLength {
 					return fmt.Errorf("webhook[%d].checkboxInput[%d].options[%d].text is too long, expected <=%d", index, inputIndex, optionIndex, MaxWebhookCheckboxOptionTextLength)
