@@ -434,6 +434,28 @@ type RouteMatchRule struct {
 - `Owner` has no default: an empty owner means "no known owner", even when a rule matches
 - `RouteMatchAll` means a catch-all rule matched, so the route key is typically not explicitly owned
 
+### RouteResolution
+
+The result of looking up a route key in a Slack Manager that is configured with routes, as returned by `GET /routes/match` in its REST API.
+
+```go
+type RouteResolution struct {
+    RouteKey    string                // Normalized (trimmed, lowercased) route key
+    AlertType   string                // Normalized alert type, empty if none was given
+    Route       *RouteResolutionRoute // The route the key belongs to: name, description and owner (nil if none)
+    MatchType   RouteKeyMatchType     // exact, prefix or wildcard (empty if no route)
+    Key         string                // The key of the route that matched (empty if no route)
+    Fallback    bool                  // True if the channel is a fallback channel
+    ChannelType string                // The channel entry used: the alert type, or DefaultChannelType
+    Channel     string                // Slack channel ID
+    ChannelName string                // Slack channel name, if known
+}
+```
+
+**Key Points:**
+- The route depends on the route key only, never on the alert type
+- `Route` can be set while `Fallback` is true: the route has no channel for the alert type
+
 ## Insights
 
 Insights is an optional, queryable record of what the Slack Manager does: alert outcomes, issue lifecycle, user commands, Slack posts, periodic channel snapshots and the per-minute alert rate limit level of each channel. It complements logs and metrics with a per-channel, per-issue, human-oriented view for dashboards.
