@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-23
+
 ### Added
 - `RouteResolution`, `RouteResolutionRoute` and `RouteKeyMatchType`: the result of looking up a route key with `GET /routes/match`, for a Slack Manager configured with routes. `RouteMatch` (`GET /mappings/match`) is unchanged
 - `DefaultChannelType` (`default`): the channel entry of a route used for alert types without an entry of their own
@@ -260,7 +262,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 See git history for changes in v0.1.4 and earlier versions.
 
-[Unreleased]: https://github.com/slackmgr/types/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/slackmgr/types/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/slackmgr/types/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/slackmgr/types/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/slackmgr/types/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/slackmgr/types/compare/v0.21.0...v0.22.0
