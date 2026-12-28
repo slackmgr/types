@@ -109,8 +109,7 @@ Each interface has a no-op implementation (`noop_logger.go`, `noop_metrics.go`) 
 
 ### Testing Utilities
 
-- `dbtests/tests.go` - Shared database test suite that can be run against any DB implementation.
-- `dbtests/insights_tests.go` - Shared insights compliance suite (`RunAllInsightsTests`).
+- `InMemoryDB` - Test-only `DB` implementation (NOT for production use). The only production implementation is the `postgres` plugin, which has its own integration tests.
 - `InMemoryFifoQueue` - Test-only FIFO queue (NOT for production use).
 
 ## Code Patterns

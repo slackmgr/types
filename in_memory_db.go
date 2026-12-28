@@ -99,8 +99,8 @@ func (db *InMemoryDB) SaveIssues(ctx context.Context, issues ...Issue) error {
 
 // MoveIssue moves an issue from one channel to another.
 // Returns an error if sourceChannelID and targetChannelID are the same.
-// If the issue does not exist in the store, this is a no-op.
-func (db *InMemoryDB) MoveIssue(_ context.Context, issue Issue, sourceChannelID, targetChannelID string) error {
+// If the issue does not exist in the store, it is created in the target channel.
+func (db *InMemoryDB) MoveIssue(ctx context.Context, issue Issue, sourceChannelID, targetChannelID string) error {
 	if sourceChannelID == targetChannelID {
 		return errors.New("source and target channel IDs are the same")
 	}
@@ -109,25 +109,12 @@ func (db *InMemoryDB) MoveIssue(_ context.Context, issue Issue, sourceChannelID,
 		return errors.New("issue is nil")
 	}
 
-	body, err := issue.MarshalJSON()
-	if err != nil {
-		return fmt.Errorf("failed to marshal issue: %w", err)
+	if issue.ChannelID() != targetChannelID {
+		return fmt.Errorf("issue channel ID %q does not match target channel ID %q", issue.ChannelID(), targetChannelID)
 	}
 
-	db.mu.Lock()
-	defer db.mu.Unlock()
-
-	record, ok := db.issues[issue.UniqueID()]
-	if !ok {
-		return nil
-	}
-
-	record.channelID = targetChannelID
-	record.postID = issue.CurrentPostID()
-	record.isOpen = issue.IsOpen()
-	record.body = body
-
-	return nil
+	// Issues are stored by ID, so saving the issue also removes it from the source channel.
+	return db.SaveIssue(ctx, issue)
 }
 
 // FindOpenIssueByCorrelationID finds a single open issue by channel ID and correlation ID.

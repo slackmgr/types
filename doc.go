@@ -76,9 +76,7 @@
 //
 // # Testing Utilities
 //
-// The dbtests subpackage provides a shared test suite that can be run against any DB implementation
-// to ensure compliance with the interface contract, and an insights suite (RunAllInsightsTests) for
-// implementations that support insights.
+// InMemoryDB is an in-memory DB implementation for testing. It should not be used in production.
 //
 // No-op implementations (NoopLogger, NoopMetrics) are provided for testing purposes.
 // InMemoryFifoQueue is provided for testing but should not be used in production.

@@ -7,6 +7,12 @@ import (
 
 // DB is an interface for interacting with the database.
 // It must be implemented by any database driver used by the Slack Manager.
+//
+// The Slack Manager reads issues, updates them and saves them again, so implementations must meet these requirements:
+//   - Reads are strongly consistent: a write is visible to all reads that start after it returned.
+//   - A channel cannot silently have more than one open issue with the same correlation ID, or more than one issue
+//     with the same Slack post ID. Either saving the duplicate fails (preferred), or finding it does. Any number of
+//     issues can have an empty Slack post ID.
 type DB interface {
 	// Init initializes the database, for example by creating necessary tables or collections.
 	// Set skipSchemaValidation to true to skip schema validation.
@@ -22,11 +28,16 @@ type DB interface {
 	SaveIssue(ctx context.Context, issue Issue) error
 
 	// SaveIssues creates or updates multiple issues in the database.
+	//
+	// The database implementation should save either all of the issues or none of them. The caller must assume that
+	// some of them may have been saved if an error is returned, and save them all again.
 	SaveIssues(ctx context.Context, issues ...Issue) error
 
 	// MoveIssue moves an issue from one channel to another.
-	// This channel ID in the issue must match the targetChannelID.
-	// The sourceChannelID is used to find the existing issue in the database.
+	// The channel ID in the issue must match the targetChannelID.
+	// The sourceChannelID is the channel where the issue is currently stored.
+	//
+	// If the issue does not exist in the source channel, it must be created in the target channel, so that it is not lost.
 	MoveIssue(ctx context.Context, issue Issue, sourceChannelID, targetChannelID string) error
 
 	// FindOpenIssueByCorrelationID finds a single open issue in the database, based on the provided channel ID and correlation ID.

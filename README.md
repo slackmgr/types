@@ -70,7 +70,8 @@ type DB interface {
 **Key Points:**
 - Issues and move mappings are stored as opaque JSON (`json.RawMessage`) to allow implementation flexibility
 - Database implementations should never depend on the internal structure of issues or move mappings
-- Implementations available: DynamoDB plugin, PostgreSQL plugin
+- `SaveIssues` should be atomic, reads must be strongly consistent, and a channel cannot have two open issues with the same correlation ID (see the documentation of `DB`)
+- Implementation available: [PostgreSQL plugin](https://github.com/slackmgr/plugins/tree/main/postgres). `InMemoryDB` is for testing and development only
 
 ### Logger Interface
 
@@ -551,27 +552,9 @@ Maximum 20 fields per alert.
 
 ## Testing Utilities
 
-### Database Testing
+### In-memory Database
 
-The `dbtests` package provides a shared test suite that can be run against any `DB` implementation:
-
-```go
-import "github.com/slackmgr/types/dbtests"
-
-// In your database implementation tests:
-func TestDatabaseCompliance(t *testing.T) {
-    db := NewYourDatabase()
-    dbtests.RunAllTests(t, db)
-}
-```
-
-This ensures your database implementation correctly satisfies the `DB` interface contract.
-
-Implementations that support insights can also run the insights compliance suite:
-
-```go
-dbtests.RunAllInsightsTests(t, db, sink, reader)
-```
+`InMemoryDB` implements the `DB` interface in memory, for tests and local development. Do not use it in production.
 
 ### No-op Implementations
 

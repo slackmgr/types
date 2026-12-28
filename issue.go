@@ -31,5 +31,6 @@ type Issue interface {
 	// CurrentPostID returns the current Slack post ID associated with this issue.
 	// The value may change over time as the issue is updated.
 	// If the issue has no current post, it returns an empty string.
+	// A non-empty value is unique among the issues in the channel, and never a placeholder.
 	CurrentPostID() string
 }

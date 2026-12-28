@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `DB`: document the requirements for consistency, uniqueness and atomicity, and that `MoveIssue` creates an issue that is not stored in the source channel
+- `InMemoryDB.MoveIssue` creates the issue if it does not exist (previously it did nothing), and returns an error if the issue channel is not the target channel
+
+### Removed
+- **Breaking:** the `dbtests` package. PostgreSQL is the only remaining database plugin, and the tests are now part of it (v0.11.0). Upgrade `github.com/slackmgr/plugins/postgres` to v0.11.0 or later together with this version, since `go mod tidy` may otherwise fail to find the package
+
 ## [0.24.0] - 2026-12-23
 
 ### Added
