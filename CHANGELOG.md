@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **Breaking:** everything about the database moved to `github.com/slackmgr/core` v0.49.0. Alert clients (users of `Alert`, `Webhook` etc.) are not affected, and need no changes. Host applications must upgrade `core` together with this version, see the [migration guide](https://github.com/slackmgr/core/blob/main/CHANGELOG.md):
+  - `DB` is now `manager.DB`
+  - `Issue`, `MoveMapping`, `ChannelProcessingState`, `InMemoryDB` and all `Insights*` types, constants and errors are now in the `storage` package, with the same names
+
 ## [0.25.0] - 2026-12-28
 
 ### Changed

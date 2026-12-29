@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![CI](https://github.com/slackmgr/types/workflows/CI/badge.svg)](https://github.com/slackmgr/types/actions)
 
-A Go shared library package providing common interfaces and data structures for the Slack Manager system. This package defines contracts for database access, logging, metrics, and core domain types like alerts and issues.
+A Go shared library package providing common interfaces and data structures for the Slack Manager system. This package defines contracts for logging, metrics and authentication, and core domain types like alerts and webhooks.
 
 ## Important: When to Use This Library
 
@@ -16,9 +16,10 @@ A Go shared library package providing common interfaces and data structures for 
 - [Infrastructure plugins](https://github.com/slackmgr/plugins)
 
 **You only need to import this library directly if:**
-- You're developing a **custom database plugin** (implementing the `DB` interface)
 - You're developing a **custom queue/messaging plugin**
 - You're building custom tooling that needs access to the core types
+
+The database interface, `Issue` and the insights types are in [core](https://github.com/slackmgr/core) (`manager.DB` and the `storage` package).
 
 For sending alerts to Slack Manager, use the [Go Client](https://github.com/slackmgr/go-client) instead.
 
@@ -26,8 +27,8 @@ For sending alerts to Slack Manager, use the [Go Client](https://github.com/slac
 
 The `types` package serves as the foundation for the Slack Manager ecosystem, providing:
 
-- **Dependency Injection Interfaces**: Abstractions for database, logging, and metrics that allow implementations to be plugged in
-- **Core Domain Types**: Rich type definitions for alerts, issues, webhooks, and escalations
+- **Dependency Injection Interfaces**: Abstractions for logging, metrics and authentication that allow implementations to be plugged in
+- **Core Domain Types**: Rich type definitions for alerts, webhooks, and escalations
 - **Validation & Cleaning**: Built-in validation and normalization for all data structures
 - **Type Safety**: Strongly-typed enums for severities, access levels, button styles, and display modes
 
@@ -41,37 +42,7 @@ go get github.com/slackmgr/types
 
 ## Core Interfaces
 
-These interfaces define the contracts that implementations must satisfy. They enable dependency injection and allow the Slack Manager to work with different storage backends, logging frameworks, and metrics systems.
-
-### DB Interface
-
-The `DB` interface abstracts all database operations for the Slack Manager. Implementations must handle persistence for alerts, issues, move mappings, and channel processing state.
-
-```go
-type DB interface {
-    Init(ctx context.Context, skipSchemaValidation bool) error
-    SaveAlert(ctx context.Context, alert *Alert) error
-    SaveIssue(ctx context.Context, issue Issue) error
-    SaveIssues(ctx context.Context, issues ...Issue) error
-    MoveIssue(ctx context.Context, issue Issue, sourceChannelID, targetChannelID string) error
-    FindOpenIssueByCorrelationID(ctx context.Context, channelID, correlationID string) (string, json.RawMessage, error)
-    FindIssueBySlackPostID(ctx context.Context, channelID, postID string) (string, json.RawMessage, error)
-    FindActiveChannels(ctx context.Context) ([]string, error)
-    LoadOpenIssuesInChannel(ctx context.Context, channelID string) (map[string]json.RawMessage, error)
-    SaveMoveMapping(ctx context.Context, moveMapping MoveMapping) error
-    FindMoveMapping(ctx context.Context, channelID, correlationID string) (json.RawMessage, error)
-    DeleteMoveMapping(ctx context.Context, channelID, correlationID string) error
-    SaveChannelProcessingState(ctx context.Context, state *ChannelProcessingState) error
-    FindChannelProcessingState(ctx context.Context, channelID string) (*ChannelProcessingState, error)
-    DropAllData(ctx context.Context) error
-}
-```
-
-**Key Points:**
-- Issues and move mappings are stored as opaque JSON (`json.RawMessage`) to allow implementation flexibility
-- Database implementations should never depend on the internal structure of issues or move mappings
-- `SaveIssues` should be atomic, reads must be strongly consistent, and a channel cannot have two open issues with the same correlation ID (see the documentation of `DB`)
-- Implementation available: [PostgreSQL plugin](https://github.com/slackmgr/plugins/tree/main/postgres). `InMemoryDB` is for testing and development only
+These interfaces define the contracts that implementations must satisfy. They enable dependency injection and allow the Slack Manager to work with different logging frameworks and metrics systems.
 
 ### Logger Interface
 
@@ -238,7 +209,7 @@ type Handoff struct {
 }
 ```
 
-`Handoff` is optional: if nil, the handoff is enabled with the default button text. `IsDisabled()` is nil-safe. Handoffs are recorded as `issue.moved` insights events with the reason `InsightsReasonHandoff`.
+`Handoff` is optional: if nil, the handoff is enabled with the default button text. `IsDisabled()` is nil-safe. Handoffs are recorded as `issue.moved` insights events with the reason `handoff`.
 
 ### Webhook
 
@@ -350,63 +321,6 @@ type WebhookResult struct {
   at most `MaxWebhookIDLength` chars.
 - Asynchronous handlers (e.g. queues) have no response; those receivers update the alert instead.
 
-### Issue
-
-The `Issue` interface represents an issue in a Slack channel. Issues group related alerts together and track their resolution status.
-
-```go
-type Issue interface {
-    json.Marshaler
-    ChannelID() string        // Slack channel ID
-    UniqueID() string         // Base64-encoded unique ID for storage
-    GetCorrelationID() string // Correlation ID for grouping alerts
-    IsOpen() bool             // Whether issue is open (not archived)
-    CurrentPostID() string    // Slack message ID (empty if no post yet)
-}
-```
-
-**Key Points:**
-- The actual implementation is internal to the Slack Manager and may change
-- Database implementations must store issues as opaque JSON
-- Correlation IDs are not guaranteed to be unique and should not be used as database keys
-
-### MoveMapping
-
-The `MoveMapping` interface tracks issues that have been moved from one channel to another.
-
-```go
-type MoveMapping interface {
-    json.Marshaler
-    ChannelID() string        // Original channel ID
-    UniqueID() string         // Base64-encoded unique ID for storage
-    GetCorrelationID() string // Correlation ID that was moved
-}
-```
-
-**Key Points:**
-- Ensures new alerts with the same correlation ID go to the new channel
-- Stored as opaque JSON in the database
-- Internal implementation may change without notice
-
-### ChannelProcessingState
-
-Tracks per-channel processing state to prevent concurrent processing and ensure regular intervals.
-
-```go
-type ChannelProcessingState struct {
-    ChannelID           string    // Slack channel ID
-    Created             time.Time // When processing state was created
-    LastChannelActivity time.Time // Last activity in channel
-    LastProcessed       time.Time // When channel was last processed
-    OpenIssues          int       // Number of open issues (excluding fire-and-forget notifications)
-}
-```
-
-**Constructor:**
-```go
-func NewChannelProcessingState(channelID string) *ChannelProcessingState
-```
-
 ### RouteMatch
 
 The result of looking up the routing rule for a route key, as returned by `GET /mappings/match` in the REST API of the Slack Manager (and by `MatchRoute` in the go-client). Other applications can use it to determine which rule, channel and owner (typically a team) a route key belongs to.
@@ -457,51 +371,6 @@ type RouteResolution struct {
 - The route depends on the route key only, never on the alert type
 - `Route` can be set while `Fallback` is true: the route has no channel for the alert type
 
-## Insights
-
-Insights is an optional, queryable record of what the Slack Manager does: alert outcomes, issue lifecycle, user commands, Slack posts, periodic channel snapshots and the per-minute alert rate limit level of each channel. It complements logs and metrics with a per-channel, per-issue, human-oriented view for dashboards.
-
-### InsightsEvent
-
-```go
-type InsightsEvent struct {
-    Time             time.Time
-    Type             InsightsEventType  // e.g. "alert.grouped", "issue.archived", "command.executed"
-    Reason           string             // sub-classification, depends on Type
-    ChannelID        string
-    RelatedChannelID string             // e.g. move target
-    IssueID          string
-    CorrelationID    string
-    Severity         AlertSeverity
-    PrevSeverity     AlertSeverity
-    RouteKey, AlertType, Host, Author string
-    Client           string             // effective client of the alert (Alert.EffectiveClient), max 100 chars
-    ActorID, ActorName string           // Slack user (commands)
-    Count            int
-    Detail           string             // short free text, max 200 chars
-    Values           map[string]float64 // numeric facts, e.g. "open_s", "time_to_resolve_s"
-}
-```
-
-Events carry identifiers and classifications only, never alert content. They do include some personal data: the alert `Host` and `Author`, the `Client` (which falls back to the alert `Username`, and some integrations post as a person), and the Slack user ID and real name of users who run commands (`ActorID`, `ActorName`). Keep this in mind when choosing the storage retention. Every event type, reason and value key is defined as a documented constant (`InsightsEvent*`, `InsightsReason*`, `InsightsValue*`). Events are best-effort: they may be lost (e.g. buffer overflow), in which case an `insights.gap` event records how many were lost.
-
-### Interfaces
-
-All insights interfaces are optional. `DB` is unchanged, and implementations without insights support keep working.
-
-| Interface | Purpose |
-|---|---|
-| `InsightsSink` | `WriteInsightsEvents(ctx, []InsightsEvent)`: persists a batch of events. Must not share connection capacity or transactions with regular writes. |
-| `InsightsSinkProvider` | Optionally implemented by a `DB`. Returns the sink, or nil when recording is disabled. |
-| `InsightsReader` | Query primitives: `CountInsightsEvents` (grouped counts, time buckets, distinct counts, top-N), `InsightsValueStats` (sum/avg/min/max/percentiles of a value), `ListInsightsEvents` (cursor-paginated listing), `LoadOpenIssues`. Must only require read privileges. |
-| `InsightsReaderProvider` | Optionally implemented by a `DB`. Returns the reader, or nil. |
-
-`ErrInsightsNotSupported` is returned when insights are not available. Queries (`InsightsCountQuery`, `InsightsStatsQuery`, `InsightsListQuery`) have a `Validate()` method enforcing shared limits, e.g. a maximum time range of 366 days and at most 2000 time buckets.
-
-Count and stats queries can group by the dimensions `bucket`, `channel`, `related_channel`, `type`, `reason`, `severity`, `route_key`, `alert_type`, `host`, `author`, `client`, `actor`, `correlation_id` and `issue` (`InsightsDimension*`). `InsightsFilter` filters on the time range (required), the list fields `ChannelIDs`, `RelatedChannelIDs`, `Types`, `Reasons`, `Severities`, `RouteKeys` and `Clients` (each at most `MaxInsightsFilterValues` values, matching any of them), and the single values `IssueID`, `CorrelationID` and `ActorID`. Events without a client (e.g. `channel.stats`, `channel.rate_limit`, `insights.gap`) never match a `Clients` filter.
-
-Count and stats queries return at most `MaxInsightsRows` (10,000) groups. With an explicit `Limit` (e.g. top-N), further groups are silently dropped. Without one, a query matching more groups fails with `ErrInsightsTooManyRows` rather than returning a truncated result.
-
 ## Authentication
 
 The REST API of `slackmgr/core` supports optional, pluggable authentication. This package defines the contract, so that authenticators (e.g. an OIDC plugin) can be implemented without depending on `core`.
@@ -551,10 +420,6 @@ type Field struct {
 Maximum 20 fields per alert.
 
 ## Testing Utilities
-
-### In-memory Database
-
-`InMemoryDB` implements the `DB` interface in memory, for tests and local development. Do not use it in production.
 
 ### No-op Implementations
 

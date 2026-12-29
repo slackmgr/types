@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is `types`, a Go shared library package providing common interfaces and data structures for the Slack Manager system. It defines contracts for database access, logging, metrics, and core domain types like alerts and issues.
+This is `types`, a Go shared library package providing common interfaces and data structures for the Slack Manager system. It defines contracts for logging, metrics and authentication, and core domain types like alerts and webhooks. It is used by alert clients, so keep dependencies minimal. Everything about the database (`manager.DB`, `storage.Issue`, insights) is in `github.com/slackmgr/core`, not here.
 
 **Module:** `github.com/slackmgr/types`
 **Go Version:** 1.26
@@ -88,10 +88,8 @@ Follows [Semantic Versioning](https://semver.org/):
 
 ### Core Interfaces (Dependency Injection Points)
 
-- **DB** (`db.go`) - Database abstraction for persisting alerts, issues, move mappings, and channel processing state. Implementations provided by consumers.
 - **Logger** (`logger.go`) - Structured logging interface with Debug/Info/Error levels and field support.
 - **Metrics** (`metrics.go`) - Prometheus-style metrics (counter, gauge, histogram).
-- **Insights** (`insights.go`, `insights_event.go`, `insights_query.go`) - Optional `InsightsSink`/`InsightsReader` interfaces (plus `*Provider` interfaces discovered by type assertion on a `DB`), the `InsightsEvent` type with all event type/reason/value constants, and validated query types. `DB` itself is unchanged.
 
 Each interface has a no-op implementation (`noop_logger.go`, `noop_metrics.go`) for testing.
 
@@ -99,17 +97,12 @@ Each interface has a no-op implementation (`noop_logger.go`, `noop_metrics.go`) 
 
 - **Alert** (`alert.go`) - Central type representing an alert with comprehensive validation. Contains severity, header, text, fields, webhooks, escalations. Use constructor functions: `NewPanicAlert()`, `NewErrorAlert()`, `NewWarningAlert()`, `NewResolvedAlert()`, `NewInfoAlert()`.
 
-- **Issue** / **MoveMapping** (`issue.go`, `move_mapping.go`) - Interfaces for issue tracking and escalation moves. Stored as opaque JSON to allow implementation flexibility.
-
-- **ChannelProcessingState** (`channel_processing_state.go`) - Tracks per-channel processing timestamps and open issue counts.
-
 - **RouteMatch** (`route_match.go`) - Result of `GET /mappings/match` in the core REST API (and `MatchRoute` in go-client): the routing rule, match type and optional owner of a route key.
 
 - **Webhook types** - Interactive webhook buttons with access levels, display modes, and input forms.
 
 ### Testing Utilities
 
-- `InMemoryDB` - Test-only `DB` implementation (NOT for production use). The only production implementation is the `postgres` plugin, which has its own integration tests.
 - `InMemoryFifoQueue` - Test-only FIFO queue (NOT for production use).
 
 ## Code Patterns

@@ -1,13 +1,12 @@
 // Package types provides shared interfaces and data structures for the Slack Manager system.
 //
-// This package defines contracts for database access, logging, metrics, and core domain types
-// like alerts and issues. It serves as the foundation for the Slack Manager ecosystem, enabling
+// This package defines contracts for logging, metrics and authentication, and core domain types
+// like alerts and webhooks. It serves as the foundation for the Slack Manager ecosystem, enabling
 // dependency injection and allowing different implementations to be plugged in.
 //
-// # Core Interfaces
+// The database interface, issues and insights are in github.com/slackmgr/core (packages manager and storage).
 //
-// DB - Database abstraction for persisting alerts, issues, move mappings, and channel processing state.
-// Implementations must handle storage as opaque JSON to allow flexibility.
+// # Core Interfaces
 //
 // Logger - Structured logging interface with Debug/Info/Error levels and field support.
 // Supports method chaining with WithField and WithFields.
@@ -20,15 +19,6 @@
 // Alert - The central type representing an alert with comprehensive validation and cleaning.
 // Contains severity, header, text, fields, webhooks, escalations, and routing information.
 // Use constructor functions: NewPanicAlert(), NewErrorAlert(), NewWarningAlert(), NewResolvedAlert(), NewInfoAlert().
-//
-// Issue - Interface for tracking issue state in channels. Issues group related alerts together
-// using correlation IDs. The actual implementation is internal and stored as opaque JSON.
-//
-// MoveMapping - Interface for tracking issues that have been moved between channels.
-// Ensures new alerts with the same correlation ID go to the new channel.
-//
-// ChannelProcessingState - Tracks per-channel processing timestamps and open issue counts
-// to prevent concurrent processing and ensure regular intervals.
 //
 // RouteMatch - The result of looking up the routing rule (and its optional owner) for a route key, as returned
 // by the REST API of the Slack Manager.
@@ -45,14 +35,6 @@
 // RecipientResolver resolves the RecipientKey of an alert to a single Slack user (a Recipient), so that the REST
 // API posts the alert as a direct message to that user. The resolver is pluggable: it decides which user a key
 // means, and whether the caller may send to that user.
-//
-// # Insights
-//
-// InsightsEvent is a structured, queryable record of what the Slack Manager did (alert outcomes, issue
-// lifecycle, commands, Slack posts, channel snapshots). DB implementations may optionally support recording
-// and reading insights by implementing InsightsSinkProvider and InsightsReaderProvider. The InsightsSink and
-// InsightsReader interfaces, and the InsightsCountQuery, InsightsStatsQuery and InsightsListQuery types,
-// define the contract.
 //
 // # Webhook Support
 //
@@ -75,8 +57,6 @@
 // The package defines comprehensive constants for maximum lengths and limits (e.g., MaxHeaderLength = 130).
 //
 // # Testing Utilities
-//
-// InMemoryDB is an in-memory DB implementation for testing. It should not be used in production.
 //
 // No-op implementations (NoopLogger, NoopMetrics) are provided for testing purposes.
 // InMemoryFifoQueue is provided for testing but should not be used in production.
