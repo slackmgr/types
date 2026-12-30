@@ -357,7 +357,7 @@ The result of looking up a route key in a Slack Manager that is configured with 
 type RouteResolution struct {
     RouteKey    string                // Normalized (trimmed, lowercased) route key
     AlertType   string                // Normalized alert type, empty if none was given
-    Route       *RouteResolutionRoute // The route the key belongs to: name, description and owner (nil if none)
+    Route       *RouteResolutionRoute // The route the key belongs to: name, description, owner and domain (nil if none)
     MatchType   RouteKeyMatchType     // exact, prefix or wildcard (empty if no route)
     Key         string                // The key of the route that matched (empty if no route)
     Fallback    bool                  // True if the channel is a fallback channel

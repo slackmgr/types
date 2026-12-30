@@ -22,14 +22,14 @@ func TestRouteResolution_JSON(t *testing.T) {
 			resolution: &types.RouteResolution{
 				RouteKey:    "payments-api",
 				AlertType:   "security",
-				Route:       &types.RouteResolutionRoute{Name: "PAY", Description: "Payments", Owner: "team-payments"},
+				Route:       &types.RouteResolutionRoute{Name: "PAY", Description: "Payments", Owner: "team-payments", Domain: "Commerce"},
 				MatchType:   types.RouteKeyMatchPrefix,
 				Key:         "payments",
 				ChannelType: "security",
 				Channel:     "C1234567890",
 				ChannelName: "payments-security",
 			},
-			want: `{"routeKey":"payments-api","alertType":"security","route":{"name":"PAY","description":"Payments","owner":"team-payments"},` +
+			want: `{"routeKey":"payments-api","alertType":"security","route":{"name":"PAY","description":"Payments","owner":"team-payments","domain":"Commerce"},` +
 				`"matchType":"prefix","key":"payments","fallback":false,"channelType":"security","channel":"C1234567890","channelName":"payments-security"}`,
 		},
 		{

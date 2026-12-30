@@ -71,4 +71,8 @@ type RouteResolutionRoute struct {
 	// Owner is the optional owner of the route, typically a team. It is free text. Empty when the route has no
 	// owner, which callers should treat as "no known owner".
 	Owner string `json:"owner,omitempty"`
+
+	// Domain is the optional domain of the route, typically the part of the organization that the owner belongs
+	// to. It is free text. Empty when the route has no domain.
+	Domain string `json:"domain,omitempty"`
 }
