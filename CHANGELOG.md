@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-30
+
+### Added
+- `RouteResolutionRoute.Domain`: the optional domain of a route (free text), returned by `GET /routes/match`
+
 ## [0.26.0] - 2026-12-29
 
 ### Removed
@@ -278,7 +283,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 See git history for changes in v0.1.4 and earlier versions.
 
-[Unreleased]: https://github.com/slackmgr/types/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/slackmgr/types/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/slackmgr/types/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/slackmgr/types/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/slackmgr/types/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/slackmgr/types/compare/v0.23.0...v0.24.0
