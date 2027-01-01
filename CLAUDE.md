@@ -13,7 +13,7 @@ This is `types`, a Go shared library package providing common interfaces and dat
 
 ```bash
 make init    # go mod tidy - download/clean dependencies
-make test    # Full suite: gosec, go fmt, go test, go vet
+make test    # Full suite: gosec, govulncheck, go fmt, go test, go vet
 make lint    # golangci-lint run ./...
 ```
 
@@ -24,20 +24,7 @@ go test -v -run TestFunctionName ./...
 
 ## Code Quality Requirements
 
-**CRITICAL:** Before committing any changes, you MUST ensure both `make test` and `make lint` pass without errors. This applies to ALL changes, regardless of who made them (human, Claude, or other tools/linters).
-
-```bash
-# Always run before committing:
-make test    # Must pass: gosec, go fmt, go test (with race detector), go vet
-make lint    # Must pass: golangci-lint with zero issues
-```
-
-If either command fails:
-1. Fix all reported issues
-2. Re-run both commands to verify
-3. Only commit after both pass
-
-This ensures code quality, prevents broken releases, and maintains consistency across the codebase.
+Before committing, `make test` and `make lint` must both pass with zero issues. This covers every change in the commit, whoever made it (human, Claude or a tool).
 
 ## Keeping README.md in Sync
 
@@ -47,10 +34,10 @@ After every code change, check whether `README.md` needs updating. The README is
 
 ### Process
 
-1. **Update `CHANGELOG.md` first** — this is MANDATORY before creating any tag.
-   - Review every commit since the last tagged commit: `git log <last-tag>..HEAD --oneline`
-   - Every commit MUST be considered and represented under the correct section (`Added`, `Changed`, `Fixed`, `Removed`)
-   - Add the new version section above `[Unreleased]` with today's date
+1. **Update `CHANGELOG.md` first**. Never tag without it.
+   - Review every commit since the last tagged commit: `git log <last-tag>..HEAD --oneline` (read the log, do not rely on memory)
+   - Every commit must be considered and represented under the correct section (`Added`, `Changed`, `Fixed`, `Removed`)
+   - Add the new version section below `[Unreleased]` with today's date
    - Update the comparison links at the bottom of the file
 
 2. **Commit the changelog:**
@@ -78,11 +65,6 @@ Follows [Semantic Versioning](https://semver.org/):
 - **Patch** (`Z`): bug fixes, CI/infra changes, documentation updates
 - **Minor** (`Y`): new backwards-compatible features or functionality
 - **Major** (`X`): breaking changes to the public API
-
-### Rules
-
-- **NEVER** create a tag without updating `CHANGELOG.md` first
-- **ALWAYS** review all commits since the last tag — do not rely on memory or summaries
 
 ## Architecture
 
@@ -113,4 +95,4 @@ Each interface has a no-op implementation (`noop_logger.go`, `noop_metrics.go`) 
 
 **Testing:** Uses table-driven tests with `t.Parallel()`. All tests use `testify/assert` and `testify/require`.
 
-**Limits:** Key validation limits are defined as constants (e.g., `MaxHeaderLen = 130`, `MaxTextLen = 10000`, `MaxFields = 20`, `MaxWebhooks = 5`, `MaxEscalations = 10`).
+**Limits:** Key validation limits are defined as constants (e.g., `MaxHeaderLength = 130`, `MaxTextLength = 10000`, `MaxFieldCount = 20`, `MaxWebhookCount = 5`, `MaxEscalationCount = 3`).
